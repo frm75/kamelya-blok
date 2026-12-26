@@ -1,0 +1,6 @@
+{
+  "_aciklama": "Kat sayılarını düzeltmek için değiştir, sonra harita-yenile.bat çalıştır. binaKat yalnızca Kamelya 1 bloklarıdır.",
+  "izgaraAcisi": 16.7,
+  "binaKat": { "9A": 8, "9B": 8, "9E": 8, "9F": 8, "9G": 8, "9H": 8, "9I": 8, "9J": 8, "9K": 8, "9L": 8, "9M": 8, "9N": 8, "90": 8, "9P": 8, "9R": 8, "9S": 8, "9U": 8 },
+  "siteKat": { "Kamelya 1": 8, "Kamelya": 9, "Mimoza": 8, "Kardelen": 8, "Manolya": 8, "Akasya": 8, "Gardenya": 13 }
+}

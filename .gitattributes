@@ -1,0 +1,4 @@
+*.gz binary
+*.bat text eol=crlf
+*.service text eol=lf
+public/vendor/** -text

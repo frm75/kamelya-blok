@@ -1,0 +1,10 @@
+// Başarımlar: [kimlik, ad, nasıl açılır, simge]. "s" işaretlileri yalnız sunucu verir.
+import { B } from './blocks.js'; import { IT } from './items.js';
+export const BAS = [
+  ['odun', 'İlk odun', 'Bir ağaçtan odun topla', B.LOG], ['tezgah', 'Usta eller', 'Çalışma tezgâhı yap', B.TABLE], ['tas', 'Taş devri', 'Taş kazma yap', IT.PICK1], ['mesale', 'Karanlığa ışık', 'Meşale yap', B.TORCH], ['demir', 'İlk demir', 'Fırında demir erit', IT.IRON], ['elmas', 'Işıl ışıl', 'Elmas bul', IT.GEM], ['zirh', 'Baştan ayağa', 'Dört parça zırhı birden giy', IT.ARM11],
+  ['gece', 'İlk gece', 'Bir geceyi bayılmadan geçir', B.LAMP], ['uyku', 'Günaydın', 'Yatakta uyuyup sabahı gör', B.BED_HEAD], ['birlikte', 'İyi geceler aile', 'En az iki kişi birlikte uyuyup sabahı görün', B.PINK, 's'],
+  ['ekmek', 'Alın teri', 'Buğday topla', IT.WHEATI], ['simit', 'Çıtır çıtır', 'Çantanda hem simit hem ayran olsun', IT.SIMIT], ['kopek', 'Sadık dost', 'Bir köpekle arkadaş ol', IT.BONE], ['yavru', 'Minik misafir', 'İki hayvanı besle, yavruları olsun', IT.EGG, 's'],
+  ['esnaf', 'Siftah', 'Mahalle esnafıyla ilk alışverişini yap', IT.BONCUK, 's'], ['komsu', 'Herkesi tanırım', 'Bütün esnafla tanış', B.DOOR_X, 's'], ['zengin', 'Boncuk kesesi', '50 boncuk biriktir', IT.BONCUK], ['kamelya', 'Kamelya avcısı', 'Saklı kamelyalardan birini bul', B.FLOWER_P, 's'],
+  ['araba', 'Aile gezisi', 'Başkasının arabasına yolcu ol', B.LINE], ['kiziltas', 'Mucit', 'Kızıltaşla bir lamba yak ya da piston çalıştır', B.RLAMP0], ['altd', 'Geçidin ötesi', 'Alt Dünya\'ya geç', B.OBSIDIAN, 's'], ['alevli', 'Koru söndürmek', 'Alev çubuğu ele geçir', IT.ROD], ['iksir', 'Çırak iksirci', 'Bir iksir yap ya da satın al', IT.P_HIZ], ['buyu', 'Büyülü dokunuş', 'Bir eşyanı büyüle', B.ENCH], ['seviye', 'Tecrübeli', '10. seviyeye ulaş', IT.LAPIS], ['bekci', 'Kor Bekçi\'yi yendik', 'Alt Dünya kalesindeki bekçiyi birlikte yenin', IT.KORTAS, 's'],
+].map(([k, ad, nasil, i, s]) => ({ k, ad, nasil, i, s: !!s }));
+export const BASM = Object.fromEntries(BAS.map(b => [b.k, b]));

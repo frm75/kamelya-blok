@@ -1,0 +1,27 @@
+[Unit]
+Description=Kamelya Blok oyun sunucusu
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=kamelya
+Group=kamelya
+WorkingDirectory=/opt/kamelya-blok
+Environment=INTERNET=1 HOST=127.0.0.1 PORT=3020 KAYIT=/var/lib/kamelya-blok
+ExecStart=/usr/bin/node server.mjs
+Restart=always
+RestartSec=3
+StateDirectory=kamelya-blok
+StateDirectoryMode=0700
+UMask=0077
+MemoryMax=1G
+CPUQuota=100%
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+CapabilityBoundingSet=
+
+[Install]
+WantedBy=multi-user.target

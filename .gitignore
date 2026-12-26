@@ -1,0 +1,7 @@
+node_modules/
+# oyuncu adları ve dünya kaydı: asla depoya girmez
+kayit/
+.env
+*.env
+*.log
+*.tmp
