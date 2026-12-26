@@ -2,25 +2,26 @@
 import http from 'http'; import fs from 'fs'; import path from 'path'; import os from 'os'; import { fileURLToPath } from 'url'; import { WebSocketServer } from 'ws';
 import { W, H, HO, B, BLOCKS } from './public/js/blocks.js'; import { MOBS, IT, ITEMS, phase, isNight, DAY } from './public/js/items.js'; import { Sim } from './mobs.mjs'; import { Motor, cleanS } from './motor.mjs';
 import { Aile } from './aile.mjs';
-import { safe, urgent, takeOver, mark, twice, write, oku, yedekle } from './guven.mjs'; import { Arsalar } from './arsa.mjs'; import { altYol, kapi, wsIzin, gecerliMi, uygula } from './giris.mjs';
+import { safe, urgent, takeOver, mark, twice, write, oku, yedekle } from './guven.mjs'; import { Arsalar } from './arsa.mjs'; import { altYol, kapi, wsIzin, gecerliMi, uygula } from './giris.mjs'; import { KOPRU, makeIlk } from './dunyalar.mjs';
 const ROOT = path.dirname(fileURLToPath(import.meta.url)), PUB = path.join(ROOT, 'public'), SAVE = path.join(process.env.KAYIT || path.join(ROOT, 'kayit'), 'dunya.json');
 const PORT = +(process.argv.slice(2).find(a => /^\d+$/.test(a)) || process.env.PORT || 3000);
 const meta = JSON.parse(fs.readFileSync(path.join(PUB, 'map/meta.json'), 'utf8'));
-fs.mkdirSync(path.dirname(SAVE), { recursive: true });
+if (!KOPRU) fs.mkdirSync(path.dirname(SAVE), { recursive: true });
 let st = { edits: {}, found: {}, scores: {}, round: 1, skip: 0, players: {}, chests: {}, crops: {}, mon: true };
-st = { ...st, ...oku(SAVE) }; yedekle(SAVE); setInterval(() => { save(); yedekle(SAVE); }, (+process.env.YEDEK_DK || 20) * 60000); // açılışta ve 20 dakikada bir, değişiklik varsa
+st = { ...st, ...(KOPRU ? { w: W } : oku(SAVE)) }; const ilkHal = KOPRU ? null : makeIlk(ROOT); if (!KOPRU) yedekle(SAVE); if (!KOPRU) setInterval(() => { save(); yedekle(SAVE); }, (+process.env.YEDEK_DK || 20) * 60000); // açılışta ve 20 dakikada bir, değişiklik varsa
 const sim = new Sim(path.join(PUB, 'map/p'), st.edits); sim.fort = meta.fort; sim.populate(meta.pasture); const lockC = new Map(), T = () => Date.now() / 1000, ph = () => phase(T(), st.skip), idx = (x, y, z) => x + z * W + y * W * W;
-let dirty = false; const save = () => { if (!dirty) return; st.ground = motor.dump(); dirty = !write(SAVE, st); };
+let dirty = false; const save = () => { if (!dirty || KOPRU) return; st.ground = motor.dump(); dirty = !write(SAVE, st); };
 setInterval(save, 5000); for (const s of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(s, () => { save(); process.exit(0); });
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.json': 'application/json; charset=utf-8', '.css': 'text/css; charset=utf-8', '.png': 'image/png', '.gz': 'application/octet-stream', '.svg': 'image/svg+xml' };
 const srv = http.createServer((q, r) => {
+  if (KOPRU) { r.writeHead(404).end(); return; }
   if (altYol(q, r) || kapi(q, r)) return;
   let u; try { u = decodeURIComponent(new URL(q.url, 'http://x').pathname); if (u.includes('\0')) throw 0; } catch { r.writeHead(400).end(); return; }
   if (u === '/adlar.json') { r.writeHead(200, { 'Content-Type': MIME['.json'], 'Cache-Control': 'no-store' }).end(JSON.stringify(Array.from({ length: 5 }, (_, i) => st.names?.[i] || ''))); return; }
   const f = path.normalize(path.join(PUB, u === '/' ? 'index.html' : u)); if (!f.startsWith(PUB + path.sep)) { r.writeHead(403).end(); return; }
   fs.stat(f, (e, s) => { if (e || !s.isFile()) { r.writeHead(404).end('Yok'); return; } const tag = `"${s.size}-${s.mtimeMs | 0}"`; const h = { 'Content-Type': MIME[path.extname(f)] || 'application/octet-stream', 'Cache-Control': u.startsWith('/map/') && q.url.includes('?v=') ? 'private, max-age=31536000, immutable' : 'no-cache', ETag: tag }; if (q.headers['if-none-match'] === tag) { r.writeHead(304, h).end(); return; } if (f.endsWith('.gz')) h['Content-Encoding'] = 'gzip'; h['Content-Length'] = s.size; r.writeHead(200, h); fs.createReadStream(f).pipe(r); });
 });
-const wss = new WebSocketServer({ server: srv, maxPayload: 16384, verifyClient: wsIzin }), P = new Map(); let nid = 1;
+const wss = new WebSocketServer({ server: srv, maxPayload: 16384, verifyClient: KOPRU ? ({ req }) => req.headers['x-kopru'] === KOPRU : wsIzin }), P = new Map(); let nid = 1;
 const send = (ws, m) => ws.readyState === 1 && ws.send(JSON.stringify(m)); const all = (m, x) => { const s = JSON.stringify(m); for (const p of P.values()) if (p !== x && p.ws.readyState === 1) p.ws.send(s); };
 const pub = p => ({ id: p.id, name: p.name, ch: p.ch, s: p.s, arm: p.arm }); const num = v => typeof v === 'number' && Number.isFinite(v);
 const clean = (s, n) => String(s ?? '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, n);
@@ -36,6 +37,7 @@ const cleanA = a => Array.from({ length: 4 }, (_, k) => { const q = cleanS(Array
 function checkSleep() { const l = [...P.values()], n = l.filter(p => p.sleep).length; if (!n || n < l.length / 2) { if (n) all({ t: 'chat', n: 'Uyku', id: 0, s: `${n}/${Math.ceil(l.length / 2)} kişi uyuyor` }); return; } setTimeout(() => { if (!isNight(ph())) return; st.skip = (st.skip + (1.03 - ph()) * DAY) % DAY; dirty = true; for (const p of P.values()) p.sleep = false; all({ t: 'dawn', skip: st.skip }); }, 2600); }
 wss.on('connection', (ws, q0) => {
   let p = null, tok = 60, last = Date.now(); ws.alive = true; ws.istek = q0; ws.hesap = q0.hesap; ws.on('pong', () => ws.alive = true); ws.on('error', () => { });
+  if (ilkHal?.(ws, q0)) return;
   ws.on('message', safe(raw => {
     ws.last = Date.now();
     let m; try { m = JSON.parse(raw); } catch { return; } if (!m || typeof m !== 'object') return;
@@ -83,4 +85,4 @@ setInterval(safe(() => { if (!P.size) return; try { motor.tick(.1); } catch (e) 
 setInterval(safe(() => { if (!P.size) return; const out = []; for (const k in st.crops) { const i = +k, y = Math.floor(i / (W * W)), r = i % (W * W), x = r % W, z = Math.floor(r / W), b = sim.get(x, y, z), age = T() - st.crops[k]; if (b === B.SAPLING) { if (age > 75) { out.push(...sim.tree(x, y, z).filter(e => !arsa.gecmez(x, y, z, e[0], e[1], e[2]))); delete st.crops[k]; } } else if (b >= B.WHEAT0 && b < B.WHEAT3) { const s = B.WHEAT0 + Math.min(3, Math.floor(age / 45)); if (s !== b) out.push([x, y, z, s]); if (s === B.WHEAT3) delete st.crops[k]; } else if (b >= B.WART0 && b < B.WART2) { const s = B.WART0 + Math.min(2, Math.floor(age / 60)); if (s !== b) out.push([x, y, z, s]); if (s === B.WART2) delete st.crops[k]; } else delete st.crops[k]; } motor.put(out); }, 'ekin'), 4000);
 setInterval(() => { for (const ws of wss.clients) { if (!ws.alive || !gecerliMi(ws.istek)) { ws.terminate(); continue; } ws.alive = false; ws.ping(); } }, 15000);
 srv.on('error', e => { if (e.code === 'EADDRINUSE' && process.argv.includes('--ac')) import('./tools/tarayici.mjs').then(m => m.openGame('http://localhost:' + PORT)).finally(() => setTimeout(() => process.exit(1), 500)); else setTimeout(() => process.exit(1), 50); console.log(e.code === 'EADDRINUSE' ? `Port ${PORT} dolu. Oyun zaten açık olabilir; değilse: node server.mjs 3001` : e); });
-srv.listen(PORT, process.env.HOST || '0.0.0.0', () => { if (process.argv.includes('--ac')) import('./tools/tarayici.mjs').then(m => m.openGame('http://localhost:' + PORT)); console.log('\n  ESCRAFT çalışıyor\n\n  Bu bilgisayar :  http://localhost:' + PORT); const seen = Object.entries(os.networkInterfaces()).flatMap(([n, a]) => a.filter(i => i.family === 'IPv4' && !i.internal && !i.address.startsWith('169.254')).map(i => [n, i.address])); seen.sort((a, b) => /tailscale|vpn|vethernet|virtual|vmware/i.test(a[0]) - /tailscale|vpn|vethernet|virtual|vmware/i.test(b[0])); for (const [n, a] of seen) console.log(`  Ağdaki diğerleri :  http://${a}:${PORT}   (${n})`); console.log('\n  Kapatmak için bu pencerede Ctrl+C. Dünya kendiliğinden kaydedilir.\n'); });
+if (KOPRU) { process.on('disconnect', () => process.exit(0)); srv.listen(0, '127.0.0.1', () => process.send(srv.address().port)); } else srv.listen(PORT, process.env.HOST || '0.0.0.0', () => { if (process.argv.includes('--ac')) import('./tools/tarayici.mjs').then(m => m.openGame('http://localhost:' + PORT)); console.log('\n  ESCRAFT çalışıyor\n\n  Bu bilgisayar :  http://localhost:' + PORT); const seen = Object.entries(os.networkInterfaces()).flatMap(([n, a]) => a.filter(i => i.family === 'IPv4' && !i.internal && !i.address.startsWith('169.254')).map(i => [n, i.address])); seen.sort((a, b) => /tailscale|vpn|vethernet|virtual|vmware/i.test(a[0]) - /tailscale|vpn|vethernet|virtual|vmware/i.test(b[0])); for (const [n, a] of seen) console.log(`  Ağdaki diğerleri :  http://${a}:${PORT}   (${n})`); console.log('\n  Kapatmak için bu pencerede Ctrl+C. Dünya kendiliğinden kaydedilir.\n'); });

@@ -13,6 +13,10 @@ npm start
 
 Açılan pencerede yazan adresi aynı ağdaki cihazların tarayıcısında açın. Windows'ta `baslat.bat` aynı işi yapar. Dünya `kayit/` klasörüne kaydedilir.
 
+## Dünyalar
+
+Giriş ekranında iki dünya seçilir. **Aile dünyası** kaydedilir. **İlk hali** mahallenin el değmemiş halidir: ayrı bir işlemde çalışır, diske yazılmaz ve son oyuncu çıktıktan 2 dakika sonra (`ILK_SN` saniye) sıfırlanır.
+
 ## İnternette yayınlama
 
 `INTERNET=1` ile oyuna yalnızca kullanıcı adı ve şifreyle girilir. Bu ayar olmadan oyunu internete açmayın.

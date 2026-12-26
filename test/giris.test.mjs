@@ -49,3 +49,13 @@ test('alt klasörde çalışır', async t => {
   const q = await fetch(u + o + '/cikis', { method: 'POST', headers: { cookie, origin: u }, redirect: 'manual' }); assert.equal(q.headers.get('location'), '/escraft/'); assert.match(q.headers.get('set-cookie'), /Path=\/escraft\/; Max-Age=0/);
 });
 test('hesap yokken kimse giremez', async t => { const u = await ac(t, 3983, { INTERNET: '1' }); assert.equal((await gir(u, S)).status, 401); assert.equal((await fetch(u + '/adlar.json')).status, 401); });
+test('ilk hal: ayrı dünya, kaydedilmez, sıfırlanır', async t => {
+  const K = fs.mkdtempSync(path.join(os.tmpdir(), 'kb-')); hesap(K, 'ekle', 'ayse', '--sor'); const u = await ac(t, 3985, { INTERNET: '1', ILK_SN: '1' }, K);
+  const cookie = (await gir(u, S)).headers.get('set-cookie').split(';')[0], bekle = ms => new Promise(r => setTimeout(r, ms));
+  const katil = yol => new Promise((ok, no) => { const s = new WebSocket(u.replace('http', 'ws') + yol, { headers: { cookie, origin: u } }), l = {}; s.on('error', no); s.on('open', () => s.send(JSON.stringify({ t: 'join', name: 'sahte', ch: 0 }))); s.on('message', d => { const m = JSON.parse(d); l[m.t] ??= m; if (m.t === 'hi') ok({ s, hi: m, id: l.dunya?.id }); }); });
+  assert.equal(await ws(u + '/?d=ilk', { origin: u }), false); // girişsiz olmaz
+  const a = await katil('/'), i = await katil('/?d=ilk'); assert.equal(a.id, undefined); assert.ok(i.id); assert.equal(i.hi.name, 'ayse'); assert.deepEqual(i.hi.players, []);
+  i.s.send(JSON.stringify({ t: 'b', l: [[1100, 60, 1100, 1]] })); await bekle(300); const i2 = await katil('/?d=ilk'); assert.equal(i2.id, i.id); assert.equal(Object.keys(i2.hi.edits).length, 1);
+  a.s.terminate(); await bekle(200); const a2 = await katil('/'); assert.deepEqual(a2.hi.edits, {}); // aile dünyasına geçmedi
+  i.s.terminate(); i2.s.terminate(); await bekle(2500); const i3 = await katil('/?d=ilk'); assert.notEqual(i3.id, i.id); assert.deepEqual(i3.hi.edits, {}); i3.s.terminate(); a2.s.terminate();
+});
