@@ -1,14 +1,16 @@
 // Sunucu tarafı canlılar, ekinler: herkes aynı hayvanı ve zombiyi görür
-import fs from 'fs'; import zlib from 'zlib';
-import { W, HO, H, ND, CS, SH, NC, NS, B, BLOCKS, SOLID, KIND } from './public/js/blocks.js'; import { MOBS, isNight } from './public/js/items.js';
+import fs from 'fs'; import zlib from 'zlib'; import path from 'path';
+import { W, HO, H, ND, CS, SH, KT, NK, NS, B, BLOCKS, SOLID, KIND } from './public/js/blocks.js'; import { MOBS, isNight } from './public/js/items.js';
 export class Sim {
-  constructor(file, edits) { const b = zlib.gunzipSync(fs.readFileSync(file)); this.ty = new Uint16Array(b.buffer.slice(b.byteOffset, b.byteOffset + NC * NC * NS * 2)); this.off = new Int32Array(this.ty.length); this.b = b; let o = this.ty.length * 2; for (let i = 0; i < this.ty.length; i++) if (this.ty[i] === 65535) { this.off[i] = o; o += CS * CS * SH; } this.e = edits; this.mobs = new Map(); this.id = 1; }
-  get(x, y, z) { x = Math.floor(x); y = Math.floor(y); z = Math.floor(z); if (y < 0) return B.BEDROCK; if (y >= H || x < 0 || z < 0 || x >= W || z >= W) return 0; const e = this.e[x + z * W + y * W * W]; if (e !== undefined) return e; const k = ((z >> 5) * NC + (x >> 5)) * NS + (y >> 4), t = this.ty[k]; return t === 65535 ? this.b[this.off[k] + (x & 31) + ((z & 31) + (y & 15) * CS) * CS] : t; }
+  constructor(dir, edits) { this.dir = dir; this.karo = new Map(); this.sonT = -1; this.sonK = null; this.e = edits; this.mobs = new Map(); this.id = 1; }
+  // harita karosu: gerekince açılır, en son kullanılan 40 tanesi bellekte kalır
+  ac(t) { let q = this.karo.get(t); if (q) this.karo.delete(t); else { const b = zlib.gunzipSync(fs.readFileSync(path.join(this.dir, t + '.gz'))), n = KT * KT * NS, ty = new Uint16Array(b.buffer.slice(b.byteOffset, b.byteOffset + n * 2)), off = new Int32Array(n); let o = n * 2; for (let i = 0; i < n; i++) if (ty[i] === 65535) { off[i] = o; o += CS * CS * SH; } q = { b, ty, off }; if (this.karo.size >= 40) this.karo.delete(this.karo.keys().next().value); } this.karo.set(t, q); this.sonT = t; return this.sonK = q; }
+  get(x, y, z) { x = Math.floor(x); y = Math.floor(y); z = Math.floor(z); if (y < 0) return B.BEDROCK; if (y >= H || x < 0 || z < 0 || x >= W || z >= W) return 0; const e = this.e[x + z * W + y * W * W]; if (e !== undefined) return e; const cx = x >> 5, cz = z >> 5, tx = Math.floor(cx / KT), tz = Math.floor(cz / KT), n = tx + tz * NK, K = n === this.sonT ? this.sonK : this.ac(n), k = (cx - tx * KT + (cz - tz * KT) * KT) * NS + (y >> 4), t = K.ty[k]; return t === 65535 ? K.b[K.off[k] + (x & 31) + ((z & 31) + (y & 15) * CS) * CS] : t; }
   solid(x, y, z) { return SOLID[this.get(x, y, z)]; }
   stand(x, y, z) { for (let k = 1; k >= -3; k--) { const Y = Math.floor(y + .01) + k; if (this.solid(x, Y - 1, z) && !this.solid(x, Y, z) && !this.solid(x, Y + 1, z)) { if (this.get(x, Y, z) === B.LAVA || this.get(x, Y, z) === B.FIRE) continue; if (k === 1 && this.solid(x, y + 2, z)) continue; if (KIND[this.get(x, Y - 1, z)] === 7) continue; return Y; } } return null; }
   top(x, z) { for (let y = HO - 1; y > 0; y--) if (this.solid(x, y, z)) return y + 1; return null; }
   spawn(k, x, y, z) { const m = { id: this.id++, k, x, y, z, yaw: Math.random() * 6.28, hp: MOBS[k].hp, t: 0, go: 0, kx: 0, kz: 0, hurt: 0, cd: 1, sp: 0, xp: MOBS[k].xp || 2 }; this.mobs.set(m.id, m); return m; }
-  populate(pasture) { this.past = pasture; const n = [...this.mobs.values()].filter(m => !MOBS[m.k].bad).length; for (let i = n; i < 34; i++) { const p = pasture[Math.random() * pasture.length | 0], y = this.stand(p[0], p[1], p[2]); if (y !== null) this.spawn(['sheep', 'sheep', 'cow', 'chicken', 'chicken', 'dog'][Math.random() * 6 | 0], p[0], y, p[2]); } }
+  populate(pasture) { this.past = pasture; const n = [...this.mobs.values()].filter(m => !MOBS[m.k].bad).length; for (let i = n; i < 70; i++) { const p = pasture[Math.random() * pasture.length | 0], y = this.stand(p[0], p[1], p[2]); if (y !== null) this.spawn(['sheep', 'sheep', 'cow', 'chicken', 'chicken', 'dog'][Math.random() * 6 | 0], p[0], y, p[2]); } }
   dropsOf(m) { return MOBS[m.k].drop; }
   // iki nokta arasında duvar yok mu
   sees(m, p) { const x = p.s[0] - m.x, y = p.s[1] + 1 - m.y - 1.3, z = p.s[2] - m.z, n = Math.ceil(Math.hypot(x, y, z) * 2); for (let i = 1; i < n; i++) if (this.solid(m.x + x * i / n, m.y + 1.3 + y * i / n, m.z + z * i / n)) return false; return true; }
@@ -24,7 +26,7 @@ export class Sim {
     const near = [];
     for (const m of [...this.mobs.values()]) {
       if (!this.mobs.has(m.id)) continue; const K = MOBS[m.k], md = dim(m.y); let pd = 1e9; for (const p of P) if (dim(p.s[1]) === md) pd = Math.min(pd, Math.hypot(p.s[0] - m.x, p.s[2] - m.z));
-      if (K.bad && (!md && !night || !mon || pd > 80)) { this.mobs.delete(m.id); if (pd < 80) out({ t: 'poof', p: [m.x, m.y, m.z] }); continue; } if (pd > 95) continue; near.push(m);
+      if (K.bad && (!md && !night || !mon || pd > 80)) { this.mobs.delete(m.id); if (pd < 80) out({ t: 'poof', p: [m.x, m.y, m.z] }); continue; } if (m.uzak = pd > 95) continue; near.push(m);
       if (m.burn > 0 && !K.nether) { m.burn -= dt; if ((m.bt = (m.bt || 0) + dt) > 1) { m.bt = 0; m.hp -= 1; m.hurt = .3; if (m.hp <= 0) { this.mobs.delete(m.id); motor.died(m, null); continue; } } }
       m.t -= dt; m.hurt = Math.max(0, m.hurt - dt); m.cd -= dt; let sp = 0;
       if (K.bad) {

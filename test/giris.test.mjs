@@ -12,7 +12,7 @@ const gir = (u, sifre, ip = '1.1.1.1', kullanici = 'ayse') => fetch(u + '/giris'
 test('şifresiz yerel ağ eskisi gibi', async t => { const u = await ac(t, 3981, { INTERNET: '' }); assert.equal((await fetch(u + '/adlar.json')).status, 200); assert.match(await (await fetch(u)).text(), /id="hud"/); assert.ok(await ws(u)); for (const y of ['/yonetim', '/ben.json']) assert.equal((await fetch(u + y)).status, 404); });
 test('şifreli kurulum', async t => {
   const K = fs.mkdtempSync(path.join(os.tmpdir(), 'kb-')); hesap(K, 'ekle', 'ayse', '--sor', '--admin'); const u = await ac(t, 3982, { INTERNET: '1' }, K);
-  for (const y of ['/adlar.json', '/map/world.bin.gz', '/map/meta.json', '/js/main.js', '/index.html', '//adlar.json', '/giris/../adlar.json']) assert.equal((await fetch(u + y)).status, 401, y);
+  for (const y of ['/adlar.json', '/map/p/0.gz', '/map/meta.json', '/js/main.js', '/index.html', '//adlar.json', '/giris/../adlar.json']) assert.equal((await fetch(u + y)).status, 401, y);
   assert.match(await (await fetch(u)).text(), /name="sifre"/); assert.equal(await ws(u, { origin: u }), false);
   assert.equal((await gir(u, 'yanlis')).status, 401); for (const k of ['yok', '__proto__', 'constructor', '']) assert.equal((await gir(u, S, '4.4.4.4', k)).status, 401, k);
   const r = await gir(u, S), c = r.headers.get('set-cookie'); assert.equal(r.status, 303); assert.match(c, /HttpOnly; SameSite=Lax; Secure/); const cookie = c.split(';')[0];

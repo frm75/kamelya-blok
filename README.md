@@ -40,7 +40,7 @@ Yönetici giriş yapınca menüde **Oyuncuları yönet** bağlantısını görü
 
 ```
 node --test test/giris.test.mjs   # giriş testleri
-npm run harita                    # haritayı yeniden üretir (yaklaşık 6 GB bellek)
+npm run harita                    # haritayı yeniden üretir (yaklaşık 12 GB bellek)
 ```
 
 ## Kaynaklar

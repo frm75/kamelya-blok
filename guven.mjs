@@ -1,5 +1,5 @@
 // Sunucu güvenliği: bozuk ileti, kopup dönen oyuncu, aynı anda kırma, kayıt yazma hatası.
-import fs from 'fs'; import path from 'path'; import { W } from './public/js/blocks.js';
+import fs from 'fs'; import path from 'path'; import { W, OF } from './public/js/blocks.js';
 // Bir istemcinin bozuk iletisi ya da bir hata bütün evin oyununu kapatmasın
 let lastErr = 0; export const safe = (f, ad = 'ileti') => (...a) => { try { return f(...a); } catch (e) { if (Date.now() - lastErr > 2000) { lastErr = Date.now(); console.log(ad + ' hatası:', e?.stack || e); } } };
 // Bunlar yoğunlukta atılırsa eşya kaybolur; hız sınırına takılmaz
@@ -25,7 +25,19 @@ export function yedekle(file, ek = '') {
 }
 // Kaydı oku; bozuksa kenara al ve okunabilen en yeni yedeğe dön
 export function oku(file) {
-  if (!fs.existsSync(file)) return {}; const s = gecerli(file); if (s) return s;
+  if (!fs.existsSync(file)) return { w: W }; const s = gecerli(file); if (s) return tasi(s, file);
   const bad = file + '.bozuk-' + Date.now(); fs.renameSync(file, bad); console.log('Kayıt okunamadı, kenara alındı:', bad);
-  for (const f of yedekler(file).reverse()) { const y = gecerli(f); if (y) { fs.copyFileSync(f, file); console.log('En yeni yedeğe dönüldü:', path.basename(f)); return y; } } console.log('Yedek de yok, yeni dünya açılıyor.'); return {};
+  for (const f of yedekler(file).reverse()) { const y = gecerli(f); if (y) { fs.copyFileSync(f, file); console.log('En yeni yedeğe dönüldü:', path.basename(f)); return tasi(y, file); } } console.log('Yedek de yok, yeni dünya açılıyor.'); return { w: W };
+}
+// Harita 1216 bloktan genişletildi: eski kayıtlardaki (ve eski yedeklerdeki) her konumu yeni yerine taşı. Kayıtta w yoksa eskidir.
+const ESKI = 1216;
+export function tasi(s, file) {
+  if (s.w === W) return s; if (s.w !== undefined) throw new Error('Kayıt bilinmeyen bir harita boyuna ait: ' + s.w);
+  if (file) { const y = path.join(path.dirname(file), 'dunya-genisleme-oncesi.json'); if (!fs.existsSync(y)) fs.copyFileSync(file, y); }
+  const EE = ESKI * ESKI, ix = k => { const i = +k, y = Math.floor(i / EE), r = i - y * EE, z = Math.floor(r / ESKI); return r - z * ESKI + OF + (z + OF) * W + y * W * W; }, konum = p => { if (Array.isArray(p) && p.length >= 3) { p[0] += OF; p[2] += OF; } };
+  for (const a of ['edits', 'chests', 'crops', 'mach', 'note', 'akis']) if (s[a] && typeof s[a] === 'object') s[a] = Object.fromEntries(Object.entries(s[a]).map(([k, v]) => [ix(k), v]));
+  for (const p of Object.values(s.players || {})) { konum(p.pos); konum(p.bed); } for (const g of s.gates || []) konum(g);
+  for (const e of [...(s.ground || []), ...(s.evcil || [])]) if (Array.isArray(e)) { e[1] += OF; e[3] += OF; }
+  for (const a of s.arsa || []) for (const k of ['x0', 'x1', 'z0', 'z1']) a[k] += OF;
+  s.w = W; console.log('Dünya genişletilmiş haritaya taşındı:', Object.keys(s.edits).length, 'değişen blok'); return s;
 }

@@ -9,7 +9,7 @@ const meta = JSON.parse(fs.readFileSync(path.join(PUB, 'map/meta.json'), 'utf8')
 fs.mkdirSync(path.dirname(SAVE), { recursive: true });
 let st = { edits: {}, found: {}, scores: {}, round: 1, skip: 0, players: {}, chests: {}, crops: {}, mon: true };
 st = { ...st, ...oku(SAVE) }; yedekle(SAVE); setInterval(() => { save(); yedekle(SAVE); }, (+process.env.YEDEK_DK || 20) * 60000); // açılışta ve 20 dakikada bir, değişiklik varsa
-const sim = new Sim(path.join(PUB, 'map/world.bin.gz'), st.edits); sim.fort = meta.fort; sim.populate(meta.pasture); const lockC = new Map(), T = () => Date.now() / 1000, ph = () => phase(T(), st.skip), idx = (x, y, z) => x + z * W + y * W * W;
+const sim = new Sim(path.join(PUB, 'map/p'), st.edits); sim.fort = meta.fort; sim.populate(meta.pasture); const lockC = new Map(), T = () => Date.now() / 1000, ph = () => phase(T(), st.skip), idx = (x, y, z) => x + z * W + y * W * W;
 let dirty = false; const save = () => { if (!dirty) return; st.ground = motor.dump(); dirty = !write(SAVE, st); };
 setInterval(save, 5000); for (const s of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(s, () => { save(); process.exit(0); });
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.json': 'application/json; charset=utf-8', '.css': 'text/css; charset=utf-8', '.png': 'image/png', '.gz': 'application/octet-stream', '.svg': 'image/svg+xml' };
@@ -18,7 +18,7 @@ const srv = http.createServer((q, r) => {
   let u; try { u = decodeURIComponent(new URL(q.url, 'http://x').pathname); if (u.includes('\0')) throw 0; } catch { r.writeHead(400).end(); return; }
   if (u === '/adlar.json') { r.writeHead(200, { 'Content-Type': MIME['.json'], 'Cache-Control': 'no-store' }).end(JSON.stringify(Array.from({ length: 5 }, (_, i) => st.names?.[i] || ''))); return; }
   const f = path.normalize(path.join(PUB, u === '/' ? 'index.html' : u)); if (!f.startsWith(PUB + path.sep)) { r.writeHead(403).end(); return; }
-  fs.stat(f, (e, s) => { if (e || !s.isFile()) { r.writeHead(404).end('Yok'); return; } const tag = `"${s.size}-${s.mtimeMs | 0}"`; const h = { 'Content-Type': MIME[path.extname(f)] || 'application/octet-stream', 'Cache-Control': 'no-cache', ETag: tag }; if (q.headers['if-none-match'] === tag) { r.writeHead(304, h).end(); return; } if (f.endsWith('.gz')) h['Content-Encoding'] = 'gzip'; h['Content-Length'] = s.size; r.writeHead(200, h); fs.createReadStream(f).pipe(r); });
+  fs.stat(f, (e, s) => { if (e || !s.isFile()) { r.writeHead(404).end('Yok'); return; } const tag = `"${s.size}-${s.mtimeMs | 0}"`; const h = { 'Content-Type': MIME[path.extname(f)] || 'application/octet-stream', 'Cache-Control': u.startsWith('/map/') && q.url.includes('?v=') ? 'private, max-age=31536000, immutable' : 'no-cache', ETag: tag }; if (q.headers['if-none-match'] === tag) { r.writeHead(304, h).end(); return; } if (f.endsWith('.gz')) h['Content-Encoding'] = 'gzip'; h['Content-Length'] = s.size; r.writeHead(200, h); fs.createReadStream(f).pipe(r); });
 });
 const wss = new WebSocketServer({ server: srv, maxPayload: 16384, verifyClient: wsIzin }), P = new Map(); let nid = 1;
 const send = (ws, m) => ws.readyState === 1 && ws.send(JSON.stringify(m)); const all = (m, x) => { const s = JSON.stringify(m); for (const p of P.values()) if (p !== x && p.ws.readyState === 1) p.ws.send(s); };

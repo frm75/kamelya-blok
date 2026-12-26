@@ -1,7 +1,9 @@
 // Blok tanımları: istemci, mesh worker'ı, sunucu ve harita üreticisi aynı dosyayı kullanır.
 // HO: mahallenin tavanı. Üstündeki 96 kat (224-319) Alt Dünya'dır; oyunda ayrı bir dünya gibi çizilir.
-export const W = 1216, H = 320, HO = 224, CS = 32, SH = 16, NC = W / CS, NS = H / SH, NSO = HO / SH;
-export const ND = { x0: 416, x1: 800, z0: 416, z1: 800, k: 1216 / 384 }; // Alt Dünya sınırları ve ölçeği
+// OF: harita sonradan her yöne 512 blok (toplam 1 km) genişletildi; eski mahallenin (0,0) köşesi şimdi (OF,OF).
+export const OF = 512, W = 2240, H = 320, HO = 224, CS = 32, SH = 16, NC = W / CS, NS = H / SH, NSO = HO / SH;
+export const KT = 5, NK = NC / KT; // harita karosu: 5x5 chunk; NK: bir kenardaki karo sayısı
+export const ND = { x0: 416 + OF, x1: 800 + OF, z0: 416 + OF, z1: 800 + OF, k: W / 384 }; // Alt Dünya sınırları ve ölçeği
 export const B = {}, BLOCKS = [], TEX = [];
 const tex = n => { let i = TEX.indexOf(n); if (i < 0) { i = TEX.length; TEX.push(n); } return i; };
 // kind: 0 hava, 1 opak küp, 2 kesik (yaprak), 3 saydam (cam/su), 4 çapraz bitki, 5 kutu model, 6 görünmez engel, 7 çit, 8 kızıltaş kablosu
@@ -134,6 +136,22 @@ for (let i = 1; i <= 7; i++) add('SU' + i, 'Akan su', 'su_ak', { kind: 9, solid:
 add('SUD', 'Düşen su', 'su_ak', { kind: 9, solid: false, liquid: true, cat: null, hard: Infinity, svi: 1, sev: 8, kok: 'WATER' });
 for (let i = 1; i <= 3; i++) add('LAV' + i, 'Akan lav', 'lava', { kind: 9, solid: false, liquid: true, light: 13, cat: null, hard: Infinity, svi: 2, sev: i, kok: 'LAVA' });
 add('LAVD', 'Düşen lav', 'lava', { kind: 9, solid: false, liquid: true, light: 13, cat: null, hard: Infinity, svi: 2, sev: 8, kok: 'LAVA' });
+// ---- okul, market ve dükkân eşyaları (tools/ic-mekan.mjs yerleştirir) ----
+const esya = (k, n, t, o) => add(k, n, t, { cat: 'Özel', snd: 'wood', ...o }), cevir = ([a, b, c, d, e, f], k) => { for (; k; k--) [a, c, d, f] = [16 - f, a, 16 - c, d]; return [a, b, c, d, e, f]; }; // 0. yön +x, sonra +z, -x, -z
+esya('SIRA', 'Okul sırası', 'sira', { kind: 5, boxes: [[0, 10, 2, 16, 12, 14], [1, 0, 3, 2, 10, 13], [14, 0, 3, 15, 10, 13]] });
+for (let k = 0; k < 4; k++) esya('ISK' + k, 'Sandalye', 'iskemle', { kind: 5, cat: k ? null : 'Özel', boxes: [[3, 6, 3, 13, 8, 13], [3, 8, 3, 5, 16, 13], [4, 0, 4, 12, 6, 5], [4, 0, 11, 12, 6, 12]].map(b => cevir(b, k)) });
+for (let k = 0; k < 4; k++) esya('YTAHTA' + k, 'Yazı tahtası', 'ytahta', { kind: 5, cat: k ? null : 'Özel', boxes: [cevir([0, 1, 0, 2, 16, 16], k)] });
+['Gıda rafı', 'İçecek rafı', 'Temizlik rafı', 'Oyuncak rafı', 'Giysi rafı'].forEach((n, k) => esya('RAF' + k, n, ['planks', 'raf' + k, 'planks']));
+['Elma tezgâhı', 'Portakal tezgâhı', 'Sebze tezgâhı'].forEach((n, k) => esya('MANAV' + k, n, ['manav' + k, 'crate', 'planks'], { kind: 5, boxes: [[0, 0, 0, 16, 11, 16]] }));
+esya('BUZD', 'Buzdolabı', ['metal_w', 'buzd', 'metal_w'], { snd: 'glass', light: 5 });
+esya('KASA', 'Kasa', ['marble', 'kasa', 'metal'], { kind: 5, boxes: [[0, 0, 1, 16, 12, 15], [4, 12, 4, 12, 16, 11]] });
+['Ekmek vitrini', 'Et vitrini', 'Pasta vitrini'].forEach((n, k) => esya('VITRIN' + k, n, ['metal_w', 'vitrin' + k, 'metal_w'], { kind: 5, snd: 'glass', boxes: [[0, 0, 1, 16, 15, 15]] }));
+esya('ECZA', 'İlaç rafı', ['plaster_w', 'ecza', 'plaster_w']);
+esya('MASA', 'Masa', 'planks', { kind: 5, boxes: [[1, 10, 1, 15, 12, 15], [7, 1, 7, 9, 10, 9], [4, 0, 4, 12, 1, 12]] });
+esya('SEDYE', 'Muayene yatağı', ['w_white', 'metal_w', 'metal_w'], { kind: 5, boxes: [[0, 7, 2, 16, 10, 14], [2, 0, 3, 4, 7, 13], [12, 0, 3, 14, 7, 13]] });
+esya('BILG', 'Bilgisayar masası', ['planks', 'bilg', 'planks'], { kind: 5, boxes: [[0, 9, 1, 16, 11, 15], [1, 0, 2, 3, 9, 14], [13, 0, 2, 15, 9, 14], [3, 11, 7, 13, 16, 9]] });
+esya('PANO', 'Pano', ['plaster_w', 'pano', 'plaster_w']); esya('DOLAP', 'Okul dolabı', ['metal_w', 'dolap', 'metal_w'], { snd: 'stone' });
+esya('TAVAN', 'Tavan lambası', ['planks', 'plaster_w', 'tavan'], { light: 14, snd: 'glass' });
 export const EMIS = [tex('lava'), tex('magma')];
 // Hızlı tablolar
 export const KIND = Uint8Array.from(BLOCKS, b => b.kind);

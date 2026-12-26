@@ -3,6 +3,6 @@
   "version": "1.0.0",
   "private": true,
   "description": "Ataşehir Atatürk Mahallesi - yerel ağda çok oyunculu voxel oyun",
-  "scripts": { "start": "node server.mjs", "harita": "node --max-old-space-size=6000 tools/build-map.mjs" },
+  "scripts": { "start": "node server.mjs", "harita": "node --max-old-space-size=12000 tools/build-map.mjs" },
   "dependencies": { "ws": "^8.18.0" }
 }
