@@ -65,7 +65,7 @@ for (const n of nodes) if (n.t.highway === 'crossing') { // yaya geçidi
 }
 // ailenin yapı yaptığı yerlere yeni ayrıntı koyma (data/koru.json: [x0, z0, x1, z1])
 const koru = fs.existsSync(path.join(ROOT, 'data/koru.json')) ? rd('koru.json') : [], inbK = (x, z) => inb(x, z) && !koru.some(k => x >= k[0] && x <= k[2] && z >= k[1] && z <= k[3]);
-const bolme = parklar({ ways, nodes, roads, closed, cells, bbox, I, inb: inbK, surf, zone, gy, pip, RW, B }); // otopark bölmeleri: [x, z, en, boy, yön]
+const bolme = parklar({ ways, nodes, roads, closed, cells, bbox, I, inb: inbK, surf, zone, gy, pip, RW, B, parkYolu: cfg.otoparkYollari }); // otopark bölmeleri: [x, z, en, boy, yön]
 // ---- zemin ----
 const V = new Uint8Array(W * W * H), P3 = (x, y, z) => I(x, z) + y * WW;
 const set = (x, y, z, b) => { if (inb(x, z) && y > 0 && y < H) V[P3(x, y, z)] = b; }, get = (x, y, z) => inb(x, z) && y >= 0 && y < H ? V[P3(x, y, z)] : 0;
@@ -93,6 +93,9 @@ blds.forEach((b, bi) => {
   if (!L) for (const [k, v] of Object.entries(cfg.siteKat)) if (sn.startsWith(k)) { L = v; break; }
   if (!L && siteAvg.has(b.site)) { const a = siteAvg.get(b.site); L = Math.round(a.reduce((s, v) => s + v, 0) / a.length); }
   if (!L) L = ty === 'apartments' ? (area > 900 ? 12 : 8) : /commercial|office/.test(ty) ? 5 : /school|kinder|dorm|civic/.test(ty) ? 4 : ty === 'hospital' ? 8 : ty === 'retail' ? 3 : area < 70 ? 1 : area < 160 ? 3 : area < 500 ? 5 : 3;
+  // çarşı ve AVM'ler alçaktır: harita verisi ya da site ortalaması apartman boyu verse de sınırı aşmaz
+  const carsi = b.t.shop === 'mall' || ty === 'retail' || /AVM|Çarşı/.test(name) && !/apart/.test(ty);
+  if (carsi) { const e = L; L = cfg.carsiKat?.[name] || Math.min(L, cfg.carsiEnFazlaKat || 3); if (e !== L) console.log('çarşı', b.id, name || '(adsız)', e, '->', L, 'site:', sn || '-', 'yer:', cs[0].join()); }
   // kenar koşuları (cephe)
   const runs = []; const edge = new Map(); let maxd = 0; const dist = new Map();
   for (const [x, z] of cs) for (let d = 0; d < 4; d++) if (!inside(x + D4[d][0], z + D4[d][1])) edge.set(I(x, z), (edge.get(I(x, z)) || 0) | 1 << d);

@@ -1,5 +1,5 @@
 // Sokak ve park ayrıntıları: otopark çizgileri, trafik ışıkları, kaleler, potalar, park kamelyaları, banklar, çiçeklikler
-export function parklar({ ways, nodes, roads, closed, cells, bbox, I, inb, surf, zone, gy, pip, RW, B }) {
+export function parklar({ ways, nodes, roads, closed, cells, bbox, I, inb, surf, zone, gy, pip, RW, B, parkYolu = [] }) { // parkYolu: OSM'de otopark diye işaretlenmemiş ama kenarına park edilen site içi yollar
   const out = [], bina = new Set(); for (const w of ways) if (w.t.building && closed(w)) for (const [x, z] of cells(w.p)) bina.add(I(x, z));
   const kapali = /underground|multi/; const polys = ways.filter(w => closed(w) && w.t.amenity === 'parking' && !kapali.test(w.t.parking || ''));
   // 1) otopark alanları: karşılıklı iki sıra bölme + aralarında yol
@@ -10,7 +10,7 @@ export function parklar({ ways, nodes, roads, closed, cells, bbox, I, inb, surf,
     for (let v = 0; v <= T; v++) { const s = sira(v), m = T < 9 ? v : v % 16; if (s < 0 || m !== s) continue; for (let u = 0; u < U; u += 3) { const [x, z] = P(u, v + (s ? 1 : 0)), lx = hz ? 2 : 4, lz = hz ? 4 : 2; let ok = 1; for (let a = 0; a < lx && ok; a++) for (let c = 0; c < lz; c++) if (!inb(x + a, z + c) || !st.has(I(x + a, z + c))) { ok = 0; break; } if (ok) out.push([x, z, lx, lz, hz ? 0 : 1]); } }
   }
   // 2) otopark içi yolların iki yanına bölmeler
-  for (const w of roads) if (w.t.service === 'parking_aisle') for (let i = 1; i < w.p.length; i++) {
+  for (const w of roads) if (w.t.service === 'parking_aisle' || parkYolu.includes(w.id)) for (let i = 1; i < w.p.length; i++) {
     const [ax, az] = w.p[i - 1], [bx, bz] = w.p[i], L = Math.hypot(bx - ax, bz - az); if (L < 6) continue; const dx = (bx - ax) / L, dz = (bz - az) / L, hz = Math.abs(dx) > .985; if (!hz && Math.abs(dz) < .985) continue;
     for (const yan of [1, -1]) for (let k = 1; k + 3 < L; k += 3) {
       const mx = ax + dx * k, mz = az + dz * k, r = 3, X = hz ? Math.floor(Math.min(mx, mx + Math.sign(dx) * 3)) : Math.floor(yan > 0 ? mx + r : mx - r - 5), Z = hz ? Math.floor(yan > 0 ? mz + r : mz - r - 5) : Math.floor(Math.min(mz, mz + Math.sign(dz) * 3)), EX = hz ? 3 : 5, EZ = hz ? 5 : 3; let ok = 1, lo = 999, hi = 0;
