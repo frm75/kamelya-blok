@@ -155,6 +155,36 @@ esya('TAVAN', 'Tavan lambası', ['planks', 'plaster_w', 'tavan'], { light: 14, s
 // duvara takılan meşale: 0. yön +x'e bakar (duvarı -x tarafında), sonra +z, -x, -z. egik: tepesi duvardan bu kadar uzaklaşır, ciz: çizilen ince kutu
 export const DUVY = [[1, 0], [0, 1], [-1, 0], [0, -1]];
 for (let k = 0; k < 4; k++) add('MES' + k, 'Meşale', ['torch_top', 'torch', 'torch'], { kind: 5, ciz: [cevir([0, 1, 7, 2, 10, 9], k)], egik: DUVY[k].map(v => v * 3), boxes: [cevir([0, 1, 6, 5, 11, 10], k)], solid: false, light: 13, cat: null, snd: 'wood', hard: .1, duvar: 1 });
+// ---- yapı, ev, bahçe blokları. don: elden konunca oyuncuya döner (0..3 art arda), asil: düşen hali, kt: kutu başına doku, acik: aynı türden komşu yüzü örtmez ----
+// Dikkat: blok kimliği Uint8, en fazla 256 blok olabilir; bu listeden sonra yalnız 2 yer kaldı (dokuda 80)
+const ev = (k, n, t, o) => add(k, n, t, { cat: 'Ev', snd: 'wood', hard: .8, ...o }), bahce = (k, n, t, o) => add(k, n, t, { cat: 'Bahçe', ...o }), kt = l => l.map(n => n ? tex(n) : -1), ON4 = [0, 4, 1, 5];
+const dort = (f, k, n, t, kut, o) => { for (let q = 0; q < 4; q++) { f(k + q, n, t, { kind: 5, asil: k + '0', don: q ? 0 : 1, boxes: kut.map(b => cevir(b, q)), ...o, ...(o.on ? { f6: D6.map((_, i) => tex(i === ON4[q] ? o.on : t)) } : null), ...(q ? { cat: null } : null) }); } };
+add('TASTUGLA', 'Taş tuğla', 'tas_tugla', { hard: 1.5 });
+add('AHSAP_K', 'Koyu ahşap', 'ahsap_k', { snd: 'wood' }); add('AHSAP_A', 'Açık ahşap', 'ahsap_a', { snd: 'wood' }); add('AHSAP_R', 'Kızıl ahşap', 'ahsap_r', { snd: 'wood' });
+[['R', 'Kırmızı'], ['M', 'Mavi'], ['Y', 'Yeşil'], ['S', 'Sarı']].forEach(([k, n]) => { add('CAM_' + k, n + ' cam', 'cam_' + k.toLowerCase(), { kind: 3, cat: 'Renkli', snd: 'glass', hard: .4 }); });
+[['R', 'Kırmızı'], ['M', 'Mavi'], ['Y', 'Yeşil'], ['S', 'Sarı']].forEach(([k, n]) => { add('BETON_' + k, n + ' beton', 'beton_' + k.toLowerCase(), { cat: 'Renkli', hard: 1.2 }); });
+add('YARIM_T', 'Tahta yarım blok', 'planks', { kind: 5, boxes: [[0, 0, 0, 16, 8, 16]], snd: 'wood' }); add('YARIM_S', 'Taş yarım blok', 'tas_tugla', { kind: 5, boxes: [[0, 0, 0, 16, 8, 16]], hard: 1.4 });
+const BSM = [[0, 0, 0, 16, 8, 16], [0, 8, 0, 8, 16, 16]]; // alçak yanı oyuncuya bakar
+dort(add, 'BSM_T', 'Tahta basamak', 'planks', BSM, { snd: 'wood', acik: 1 }); dort(add, 'BSM_S', 'Taş basamak', 'tas_tugla', BSM, { hard: 1.4, acik: 1 });
+dort(ev, 'KOLTUK', 'Koltuk', 'koltuk', [[4, 0, 2, 15, 7, 14], [0, 0, 0, 4, 16, 16], [4, 0, 0, 15, 11, 2], [4, 0, 14, 15, 11, 16]], { snd: 'grass', acik: 1 });
+dort(ev, 'TELEVIZYON', 'Televizyon', 'siyah', [[7, 3, 0, 9, 15, 16], [7, 1, 6, 9, 3, 10], [5, 0, 4, 11, 1, 12]], { snd: 'glass', light: 7, on: 'tv', acik: 1 });
+ev('MUTFAK', 'Mutfak dolabı', ['marble', 'mutfak', 'planks']); ev('OCAK', 'Ocak', ['ocak_ust', 'ocak', 'metal'], { snd: 'stone' });
+ev('LAVABO', 'Lavabo', ['lavabo', 'mutfak', 'planks'], { kind: 5, boxes: [[0, 0, 0, 16, 14, 16], [7, 14, 1, 9, 19, 3], [7, 17, 3, 9, 19, 7]], kt: kt([0, 'metal_w', 'metal_w']) });
+ev('KUVET', 'Küvet', ['kuvet', 'plaster_w', 'plaster_w'], { kind: 5, boxes: [[0, 0, 0, 16, 10, 2], [0, 0, 14, 16, 10, 16], [0, 0, 2, 2, 10, 14], [14, 0, 2, 16, 10, 14], [2, 0, 2, 14, 7, 14]], snd: 'stone' });
+ev('HALI_R', 'Kırmızı halı', 'hali_r', { kind: 5, boxes: [[0, 0, 0, 16, 1, 16]], solid: false, sup: 1, snd: 'grass', hard: .2 }); ev('HALI_M', 'Mavi halı', 'hali_m', { kind: 5, boxes: [[0, 0, 0, 16, 1, 16]], solid: false, sup: 1, snd: 'grass', hard: .2 });
+dort(ev, 'TABLO', 'Tablo', 'planks', [[0, 1, 0, 1, 15, 16]], { solid: false, on: 'tablo', yuzde: 1, hard: .3 });
+ev('SAKSI', 'Saksı', 'saksi', { kind: 5, boxes: [[5, 0, 5, 11, 5, 11], [4, 5, 4, 12, 7, 12], [7, 7, 7, 9, 9, 9], [4, 9, 4, 12, 15, 12]], kt: kt([0, 0, 'log', 'hedge']), hard: .4 });
+bahce('SALINCAK', 'Salıncak', 'beton_r', { kind: 5, uzun: 1, boxes: [[0, 0, 7, 2, 30, 9], [14, 0, 7, 16, 30, 9], [0, 30, 7, 16, 32, 9], [4, 8, 7, 5, 30, 8], [11, 8, 7, 12, 30, 8], [3, 7, 5, 13, 8, 11]], kt: kt([0, 0, 0, 'metal_w', 'metal_w', 'beton_s']) });
+dort(bahce, 'KAYDIRAK', 'Kaydırak', 'beton_s', [...Array.from({ length: 8 }, (_, i) => [i * 2, 0, 2, i * 2 + 2, 15 - i * 2, 14]), ...[0, 14].flatMap(z => [0, 1, 2, 3].map(i => [i * 4, 0, z, i * 4 + 4, 18 - i * 4, z + 2]))], { acik: 1, kay: 1, kt: kt([...Array(8).fill(0), ...Array(8).fill('beton_r')]) });
+bahce('AHSAPCIT', 'Ahşap çit', 'planks', { kind: 7, snd: 'wood' });
+bahce('CESME', 'Süs havuzu', ['cesme', 'marble', 'marble'], { kind: 5, boxes: [[0, 0, 0, 16, 7, 2], [0, 0, 14, 16, 7, 16], [0, 0, 2, 2, 7, 14], [14, 0, 2, 16, 7, 14], [2, 0, 2, 14, 5, 14], [6, 5, 6, 10, 13, 10], [4, 13, 4, 12, 15, 12]] });
+for (let k = 0; k < 2; k++) bahce('LEVHA' + k, 'Dur levhası', 'metal', { kind: 5, uzun: 1, cat: k ? null : 'Bahçe', asil: 'LEVHA0', don: k ? 0 : 2, boxes: [cevir([7, 0, 7, 9, 16, 9], k), cevir([7, 16, 1, 9, 30, 15], k)], kt: kt([0, 'levha']) });
+bahce('COP', 'Çöp kutusu', 'cop', { kind: 5, boxes: [[3, 0, 3, 13, 13, 13], [2, 13, 2, 14, 15, 14]], kt: kt([0, 'metal']) });
+bahce('KONI', 'Trafik konisi', 'koni', { kind: 5, boxes: [[2, 0, 2, 14, 1, 14], [5, 1, 5, 11, 6, 11], [6, 6, 6, 10, 11, 10], [7, 11, 7, 9, 15, 9]], hard: .3, snd: 'grass' });
+bahce('LALE', 'Lale', 'lale', { kind: 4, solid: false, snd: 'grass', hard: .2, sway: 1 }); bahce('AYCICEK', 'Ayçiçeği', 'aycicek', { kind: 4, solid: false, snd: 'grass', hard: .2, sway: 1 });
+for (const k of ['ISK', 'YTAHTA']) for (let q = 0; q < 4; q++) Object.assign(BLOCKS[B[k + q]], { asil: k + '0', don: q ? 0 : 1, yuzde: k === 'YTAHTA' });
+if (BLOCKS.length > 256 || TEX.length > 256) throw new Error('Blok ya da doku sayısı 256 sınırını aştı');
+
 export const EMIS = [tex('lava'), tex('magma')];
 // Hızlı tablolar
 export const KIND = Uint8Array.from(BLOCKS, b => b.kind);
