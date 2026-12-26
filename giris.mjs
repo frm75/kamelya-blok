@@ -61,7 +61,7 @@ export function kapi(q, r) {
     else if (post) govde(q, r, async f => { try { html(r, await yap(ben, f)); } catch (e) { console.log('yönetim hatası:', e.message); r.writeHead(500).end(); } }); else html(r, yonet(ben));
     return true;
   }
-  if (yol !== '/giris') { if (ben) return false; if (yol === '/') ver(r, 200); else r.writeHead(401, { 'Cache-Control': 'no-store' }).end('Giriş gerekli'); return true; }
+  if (yol !== '/giris') { if (ben) return false; if (yol === '/') ver(r, 200); else r.writeHead(401, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' }).end('Giriş gerekli'); return true; }
   if (q.method !== 'POST') { r.writeHead(303, { Location: YOL + '/' }).end(); return true; }
   const k = ip(q), d = deneme.get(k);
   if (d && d.son > Date.now() && d.n >= HAK) { q.resume(); ver(r, 429, COK); return true; }
