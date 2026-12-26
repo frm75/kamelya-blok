@@ -27,7 +27,7 @@ Giriş ekranında iki dünya seçilir. **Aile dünyası** kaydedilir. **İlk hal
 node tools/hesap.mjs ekle ayse --admin
 ```
 
-Yönetici giriş yapınca menüde **Oyuncuları yönet** bağlantısını görür (`/yonetim`). Oradan hesap açar, karakter atar, şifre yeniler ve hesap siler. Hesaplar kayıt klasöründeki `hesaplar.json` dosyasında, şifreler özetlenmiş olarak durur. Aracı sunucudaki `KAYIT` değeriyle çalıştırın.
+Yönetici giriş yapınca menüde **Oyuncuları yönet** bağlantısını görür (`/yonetim`). Oradan hesap açar, karakter atar ya da yeni görünüm seçer (cinsiyet, yaş, saç, ten, kıyafet; aile karakteri yalnız bir kişiye verilir), şifre yeniler ve hesap siler. Hesaplar kayıt klasöründeki `hesaplar.json` dosyasında, şifreler özetlenmiş olarak durur. Aracı sunucudaki `KAYIT` değeriyle çalıştırın.
 
 | Değişken | Anlamı |
 |---|---|

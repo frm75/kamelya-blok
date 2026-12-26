@@ -29,7 +29,10 @@ test('şifreli kurulum', async t => {
   assert.match(await (await yon(cookie, { is: 'sil', k: 'ayse' })).text(), /Kendi hesabını/);
   const c2 = (await gir(u, ms, '5.5.5.5', 'mehmet')).headers.get('set-cookie').split(';')[0], ben = async c => (await fetch(u + '/ben.json', { headers: { cookie: c } })).json();
   assert.equal((await fetch(u + '/yonetim', { headers: { cookie: c2 } })).status, 403); assert.equal((await yon(c2, { is: 'sil', k: 'ayse' })).status, 403);
-  assert.deepEqual(await ben(c2), { ad: 'Mehmet b', ch: 3, admin: false }); assert.deepEqual(await ben(cookie), { ad: 'ayse', ch: null, admin: true });
+  assert.deepEqual(await ben(c2), { ad: 'Mehmet b', ch: 3, admin: false }); assert.deepEqual(await ben(cookie), { ad: 'ayse', ch: null, admin: true, g: { cin: 'k', yas: 'y10', sac: 'long', renk: 'siyah', ten: 'acik', kiyafet: 'kelebek' } });
+  // aile karakteri ikinci kişiye verilmez; yeni görünümde bilinmeyen seçenek geçmez
+  assert.match(await (await yon(cookie, { is: 'ekle', k: 'zeki', ad: 'Zeki', ch: '3' })).text(), /role="alert">Bu karakter Mehmet b/); assert.match(await (await yon(cookie, { is: 'karakter', k: 'ayse', ch: '3' })).text(), /role="alert"/);
+  await yon(cookie, { is: 'karakter', k: 'ayse', ch: '', cin: 'e', yas: 'y12', sac: '__proto__', kiyafet: 'ay' }); assert.deepEqual((await ben(cookie)).g, { cin: 'e', yas: 'y12', sac: 'long', renk: 'siyah', ten: 'acik', kiyafet: 'ay' });
   // başkasının adını ve karakterini isteyen, kendi hesabınınkini alır
   const katil = cookie => new Promise((ok, no) => { const s = new WebSocket(u.replace('http', 'ws'), { headers: { cookie, origin: u } }); s.on('error', no); s.on('open', () => s.send(JSON.stringify({ t: 'join', name: 'ayse', ch: 1 }))); s.on('message', async d => { const m = JSON.parse(d); if (m.t === 'hi') { const l = await (await fetch(u + '/adlar.json', { headers: { cookie } })).json(); s.terminate(); setTimeout(() => ok([m.name, l]), 100); } }); });
   let [n, l] = await katil(c2); assert.equal(n, 'Mehmet b'); assert.equal(l[3], 'Mehmet b'); assert.equal(l[1], ''); [n] = await katil(cookie); assert.equal(n, 'ayse');

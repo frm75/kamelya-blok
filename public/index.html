@@ -27,11 +27,11 @@
   <form id="join"><label for="name">Karakterin adı</label><input id="name" maxlength="16" autocomplete="off" placeholder="İstediğin adı yaz"><button id="go" disabled><span>Harita yükleniyor</span></button></form>
   <form id="hesap" method="post" action="cikis" hidden><a id="yonet" href="yonetim" hidden>Oyuncuları yönet</a><button>Çıkış yap</button></form>
   <p class="attr">Harita verisi © OpenStreetMap katkıcıları (ODbL)</p></div></section>
-<section id="pause" class="panel" hidden><header><h2>Mola</h2></header><div class="cols"><div><button id="resume" class="main">Oyuna dön</button>
+<section id="pause" class="panel" hidden><header><h2>Mola</h2></header><div class="cols"><div><button id="resume" class="main">Oyuna dön</button><button id="swap">Oyundan çık</button><form id="hesap2" method="post" action="cikis" hidden><button>Hesaptan çık</button></form>
   <label>Görüntü kalitesi<select id="q"><option value="0">Düşük</option><option value="1">Orta</option><option value="2">Yüksek</option><option value="3">En yüksek</option></select></label>
   <label>Oyun türü<select id="mode"><option value="1">Macera</option><option value="0">Serbest</option></select></label><label class="ck"><input id="mon" type="checkbox"> Canavarlar (herkes için)</label><label class="ck"><input id="tnt" type="checkbox"> Patlamalar blokları kırsın (herkes için)</label>
   <label>Zaman<select id="time"><option value="auto">Herkesle ortak (20 dk'da bir gün)</option><option value="day">Hep gündüz</option><option value="sunset">Gün batımı</option><option value="night">Gece</option></select></label>
   <label>Ses<input id="vol" type="range" min="0" max="1" step=".05"></label><label>Fare hassasiyeti<input id="sens" type="range" min=".3" max="2.5" step=".1"></label>
-  <button id="home">Kamelya 1'e dön</button><button id="swap">Karakter değiştir</button></div>
+  <button id="home">Kamelya 1'e dön</button></div>
   <dl id="keys"></dl></div></section>
 <script type="module" src="js/main.js"></script></body></html>

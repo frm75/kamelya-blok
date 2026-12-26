@@ -152,6 +152,9 @@ esya('SEDYE', 'Muayene yatağı', ['w_white', 'metal_w', 'metal_w'], { kind: 5, 
 esya('BILG', 'Bilgisayar masası', ['planks', 'bilg', 'planks'], { kind: 5, boxes: [[0, 9, 1, 16, 11, 15], [1, 0, 2, 3, 9, 14], [13, 0, 2, 15, 9, 14], [3, 11, 7, 13, 16, 9]] });
 esya('PANO', 'Pano', ['plaster_w', 'pano', 'plaster_w']); esya('DOLAP', 'Okul dolabı', ['metal_w', 'dolap', 'metal_w'], { snd: 'stone' });
 esya('TAVAN', 'Tavan lambası', ['planks', 'plaster_w', 'tavan'], { light: 14, snd: 'glass' });
+// duvara takılan meşale: 0. yön +x'e bakar (duvarı -x tarafında), sonra +z, -x, -z. egik: tepesi duvardan bu kadar uzaklaşır, ciz: çizilen ince kutu
+export const DUVY = [[1, 0], [0, 1], [-1, 0], [0, -1]];
+for (let k = 0; k < 4; k++) add('MES' + k, 'Meşale', ['torch_top', 'torch', 'torch'], { kind: 5, ciz: [cevir([0, 1, 7, 2, 10, 9], k)], egik: DUVY[k].map(v => v * 3), boxes: [cevir([0, 1, 6, 5, 11, 10], k)], solid: false, light: 13, cat: null, snd: 'wood', hard: .1, duvar: 1 });
 export const EMIS = [tex('lava'), tex('magma')];
 // Hızlı tablolar
 export const KIND = Uint8Array.from(BLOCKS, b => b.kind);
@@ -160,6 +163,9 @@ export const OPAQUE = Uint8Array.from(BLOCKS, b => +(b.kind === 1));
 export const LIGHT = Uint8Array.from(BLOCKS, b => b.light);
 // Yüz yüz doku tablosu ve kablonun bağlandığı bloklar
 export const TX = new Uint8Array(BLOCKS.length * 6); for (const b of BLOCKS) for (let d = 0; d < 6; d++) TX[b.id * 6 + d] = b.f6 ? b.f6[d] : b.tex[d === 2 ? 0 : d === 3 ? 2 : 1];
-export const RS = Uint8Array.from(BLOCKS, b => +!!(b.rs || b.door)), SUP = Uint8Array.from(BLOCKS, b => +!!(b.sup || b.kind === 4 && b.key !== 'LADDER' || b.key === 'TORCH')), LIQ = Uint8Array.from(BLOCKS, b => +!!b.liquid);
+// SUP 1: altında, 2: yanındaki duvarda dayanak ister. TAM: yanına meşale takılabilen dolu blok
+export const TAM = Uint8Array.from(BLOCKS, b => +(b.solid && b.kind > 0 && b.kind < 4));
+export const askili = (get, x, y, z) => DUVY.flatMap(([a, c], k) => get(x + a, y, z + c) === B.MES0 + k ? [[x + a, y, z + c]] : []);
+export const RS = Uint8Array.from(BLOCKS, b => +!!(b.rs || b.door)), SUP = Uint8Array.from(BLOCKS, b => b.duvar ? 2 : +!!(b.sup || b.kind === 4 && b.key !== 'LADDER' || b.key === 'TORCH')), LIQ = Uint8Array.from(BLOCKS, b => +!!b.liquid);
 // sıvı tabloları: SVI 1 su 2 lav, LVL kaynaktan uzaklık (0 kaynak, 8 düşen), AKAN akan hücre mi, KOK akanın kaynağı (diğerlerinde kendisi)
 export const SVI = Uint8Array.from(BLOCKS, b => b.svi || (b.key === 'WATER' ? 1 : b.key === 'LAVA' ? 2 : 0)), LVL = Uint8Array.from(BLOCKS, b => b.sev || 0), AKAN = Uint8Array.from(BLOCKS, b => +!!b.sev), KOK = Uint8Array.from(BLOCKS, b => b.kok ? B[b.kok] : b.id);

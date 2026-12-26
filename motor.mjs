@@ -1,5 +1,5 @@
 // Sunucu tarafı dünya motoru: kızıltaş, piston, TNT, yerdeki eşyalar, oklar, fırın, iksir kazanı, geçitler, sıvılar.
-import { W, H, HO, ND, B, BLOCKS, KIND, SOLID, OPAQUE, RS, SUP, D6 } from './public/js/blocks.js';
+import { W, H, HO, ND, B, BLOCKS, KIND, SOLID, OPAQUE, RS, SUP, TAM, askili, D6 } from './public/js/blocks.js';
 import { IT, ITEMS, MOBS, SMELT, fuelOf, brew, drops, maxOf, valid, cleanE } from './public/js/items.js';
 import { KOK } from './public/js/blocks.js'; import { Sivi } from './sivi.mjs'; import { Kayiklar } from './kayik.mjs';
 const WW = W * W, idx = (x, y, z) => x + z * W + y * WW, xyz = i => { const y = Math.floor(i / WW), r = i - y * WW; return [r % W, y, Math.floor(r / W)]; };
@@ -33,7 +33,8 @@ export class Motor {
     if (this.st.mach[i] && ![B.FURNACE, B.FURN_ON, B.BREW].includes(id)) { for (const q of this.st.mach[i].s) if (q) this.drop(q, x + .5, y + .5, z + .5); delete this.st.mach[i]; }
     if (this.st.note[i] && id !== B.NOTE) delete this.st.note[i];
     if (id === B.FIRE) this.fires.set(i, this.t + 7 + Math.random() * 4); else this.fires.delete(i);
-    const up = this.get(x, y + 1, z); if (SUP[up] && !SOLID[id]) { this.put([[x, y + 1, z, 0]]); if (up !== B.FIRE) for (const [a, n] of drops(up, 0)) this.drop({ i: a, n }, x + .5, y + 1.3, z + .5); }
+    const up = this.get(x, y + 1, z); if (!TAM[id]) for (const [X, Y, Z] of askili((a, b, c) => this.get(a, b, c), x, y, z)) { this.put([[X, Y, Z, 0]]); this.drop({ i: B.TORCH, n: 1 }, X + .5, Y + .4, Z + .5); }
+    if (SUP[up] === 1 && !SOLID[id]) { this.put([[x, y + 1, z, 0]]); if (up !== B.FIRE) for (const [a, n] of drops(up, 0)) this.drop({ i: a, n }, x + .5, y + 1.3, z + .5); }
     if (old === B.OBSIDIAN || old === B.PORTAL_X || old === B.PORTAL_Z) for (const [a, b, c] of D6) { const p = this.get(x + a, y + b, z + c); if (p === B.PORTAL_X || p === B.PORTAL_Z) this.unlight(x + a, y + b, z + c); }
     if (id === B.LAVA || id === B.WATER) { for (const [a, b, c] of D6) { const q = this.get(x + a, y + b, z + c); if (id === B.WATER && q === B.LAVA && !this.arsa?.gecmez(x, y, z, x + a, y + b, z + c)) { this.put([[x + a, y + b, z + c, B.OBSIDIAN]]); this.out({ t: 'fizz', p: [x + a, y + b, z + c] }); } else if (id === B.LAVA && q === B.WATER) { this.put([[x, y, z, B.OBSIDIAN]]); this.out({ t: 'fizz', p: [x, y, z] }); break; } } }
     if (id === B.WATER && y >= HO) { this.put([[x, y, z, 0]]); this.out({ t: 'fizz', p: [x, y, z] }); }

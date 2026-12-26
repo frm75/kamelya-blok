@@ -1,5 +1,5 @@
 // İnternete açık kurulum (INTERNET=1) için kullanıcı adı ve şifreyle giriş. INTERNET tanımlı değilse (evdeki yerel ağ) hiçbir şeyi değiştirmez.
-import crypto from 'crypto'; import { hesaplar, bul, dogru, temiz } from './hesap.mjs'; import { sayfa as yonet, yap } from './yonetim.mjs';
+import crypto from 'crypto'; import { hesaplar, bul, dogru, temiz } from './hesap.mjs'; import { sayfa as yonet, yap } from './yonetim.mjs'; import { gorT } from './public/js/gorunum.js';
 const { INTERNET, IP_BASLIK = 'cf-connecting-ip' } = process.env, NET = INTERNET === '1', GUN = 30, AD = 'kb_giris';
 if (NET && !Object.keys(hesaplar().k).length) console.log('Henüz hesap yok, kimse giremez. Eklemek için: node tools/hesap.mjs ekle <kullanıcı> --admin');
 // YOL=/escraft gibi: aynı alan adında birden çok oyun durabilsin diye oyunun alt klasörü
@@ -21,7 +21,9 @@ export function kimlik(q) {
 // Hesabı silinen ya da şifresi değişen oyuncunun açık bağlantısı da kapanır
 export const gecerliMi = q => !NET || !!kimlik(q);
 // Oyuna girerken ad ve atanmış karakter hesaptan gelir, tarayıcının söylediği değil
-export const uygula = (m, hesap) => { const h = NET && bul(hesap); if (h) { m.name = h.ad; if (h.ch !== null) m.ch = h.ch; } };
+export const uygula = (m, hesap) => { const h = NET && bul(hesap); if (h) { m.name = h.ad; if (h.ch !== null) { m.ch = h.ch; delete m.g; } else { m.ch = 5; m.g = gorT(h.gor); } } };
+// Giriş ekranındaki adlar: aile karakterinin sahibi kimse onun adı
+export const adlar = () => NET ? Array.from({ length: 5 }, (_, i) => Object.values(hesaplar().k).find(h => h.ch === i)?.ad || '') : null;
 const ayniYer = q => { try { return new URL(q.headers.origin).host === q.headers.host; } catch { return false; } };
 // WebSocket: hem giriş yapılmış olmalı hem de istek oyunun kendi sayfasından gelmeli
 export function wsIzin({ req }) {
@@ -54,7 +56,7 @@ export function kapi(q, r) {
   const yol = q.url.split('?')[0];
   const ben = kimlik(q), post = q.method === 'POST';
   if (post && ben && yol !== '/giris' && !ayniYer(q)) { r.writeHead(403).end(); return true; }
-  if (ben && yol === '/ben.json') { const h = bul(ben); r.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }).end(JSON.stringify({ ad: h.ad, ch: h.ch, admin: !!h.admin })); return true; }
+  if (ben && yol === '/ben.json') { const h = bul(ben); r.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }).end(JSON.stringify({ ad: h.ad, ch: h.ch, admin: !!h.admin, ...(h.ch === null ? { g: gorT(h.gor) } : {}) })); return true; }
   if (ben && yol === '/cikis' && post) { git(r, { 'Set-Cookie': `${AD}=; Path=${YOL}/; Max-Age=0; HttpOnly; SameSite=Lax; Secure` }); return true; }
   if (ben && yol === '/yonetim') {
     if (!bul(ben).admin) r.writeHead(403, { 'Content-Type': 'text/plain; charset=utf-8' }).end('Bu sayfa yalnızca yönetici için.');

@@ -10,6 +10,6 @@ try {
     if (is === 'ekle') await ekle(k, s, { ad: v.ad, ch: v.karakter === undefined ? null : +v.karakter, admin: v.admin }); else await sifreDegis(k, s);
     console.log(v.sor ? 'Kaydedildi.' : `Kullanıcı: ${temiz(k)}\nŞifre    : ${s}`);
   } else if (is === 'sil' && k) console.log(sil(k) ? 'Silindi.' : 'Böyle bir kullanıcı yok.');
-  else if (is === 'liste') console.log(Object.entries(hesaplar().k).map(([a, q]) => `${a}\t${q.ad}\tkarakter ${q.ch ?? 'seçilmedi'}${q.admin ? '\työnetici' : ''}`).join('\n') || 'Hiç hesap yok.');
+  else if (is === 'liste') console.log(Object.entries(hesaplar().k).map(([a, q]) => `${a}\t${q.ad}\tkarakter ${q.ch ?? 'kendi görünümü'}${q.admin ? '\työnetici' : ''}`).join('\n') || 'Hiç hesap yok.');
   else { console.log('Kullanım: node tools/hesap.mjs ekle|sifre|sil <kullanıcı> | liste'); process.exitCode = 1; }
 } catch (e) { console.error(e.message); process.exitCode = 1; }
