@@ -1,5 +1,5 @@
 // İnternete açık kurulum (INTERNET=1) için kullanıcı adı ve şifreyle giriş. INTERNET tanımlı değilse (evdeki yerel ağ) hiçbir şeyi değiştirmez.
-import crypto from 'crypto'; import { hesaplar, bul, dogru, temiz } from './hesap.mjs'; import { sayfa as yonet, yap } from './yonetim.mjs'; import { gorT } from './public/js/gorunum.js';
+import { bagla } from './surum.mjs'; import crypto from 'crypto'; import { hesaplar, bul, dogru, temiz } from './hesap.mjs'; import { sayfa as yonet, yap } from './yonetim.mjs'; import { gorT } from './public/js/gorunum.js';
 const { INTERNET, IP_BASLIK = 'cf-connecting-ip' } = process.env, NET = INTERNET === '1', GUN = 30, AD = 'kb_giris';
 if (NET && !Object.keys(hesaplar().k).length) console.log('Henüz hesap yok, kimse giremez. Eklemek için: node tools/hesap.mjs ekle <kullanıcı> --admin');
 // YOL=/escraft gibi: aynı alan adında birden çok oyun durabilsin diye oyunun alt klasörü
@@ -39,7 +39,7 @@ function govde(q, r, f) {
   q.on('data', v => { if (bitti) return; b += v; if (b.length > 4096) { bitti = true; r.writeHead(413, { Connection: 'close' }).end(); q.destroy(); } });
   q.on('end', () => { if (!bitti) f(new URLSearchParams(b)); }); q.on('error', () => { });
 }
-const html = (r, s) => r.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Frame-Options': 'DENY' }).end(s);
+const html = (r, s) => r.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Frame-Options': 'DENY' }).end(bagla(s));
 const git = (r, ek) => r.writeHead(303, { Location: YOL + '/', 'Cache-Control': 'no-store', ...ek }).end();
 
 // Alt klasörü adresten çıkarır; sunucunun geri kalanı hep kökteymiş gibi çalışır. true dönerse istek yanıtlanmıştır

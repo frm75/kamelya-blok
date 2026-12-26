@@ -2,7 +2,7 @@
 import http from 'http'; import fs from 'fs'; import path from 'path'; import os from 'os'; import { fileURLToPath } from 'url'; import { WebSocketServer } from 'ws';
 import { W, H, HO, B, BLOCKS } from './public/js/blocks.js'; import { MOBS, IT, ITEMS, phase, isNight, DAY } from './public/js/items.js'; import { Sim } from './mobs.mjs'; import { Motor, cleanS } from './motor.mjs';
 import { Aile } from './aile.mjs';
-import { safe, urgent, takeOver, mark, twice, write, oku, yedekle } from './guven.mjs'; import { Arsalar } from './arsa.mjs'; import { altYol, kapi, wsIzin, gecerliMi, uygula, adlar } from './giris.mjs'; import { gorT } from './public/js/gorunum.js'; import { KOPRU, makeIlk } from './dunyalar.mjs';
+import { safe, urgent, takeOver, mark, twice, write, oku, yedekle } from './guven.mjs'; import { Arsalar } from './arsa.mjs'; import { altYol, kapi, wsIzin, gecerliMi, uygula, adlar } from './giris.mjs'; import { gorT } from './public/js/gorunum.js'; import { KOPRU, makeIlk } from './dunyalar.mjs'; import { bagla, coz } from './surum.mjs';
 const ROOT = path.dirname(fileURLToPath(import.meta.url)), PUB = path.join(ROOT, 'public'), SAVE = path.join(process.env.KAYIT || path.join(ROOT, 'kayit'), 'dunya.json');
 const PORT = +(process.argv.slice(2).find(a => /^\d+$/.test(a)) || process.env.PORT || 3000);
 const meta = JSON.parse(fs.readFileSync(path.join(PUB, 'map/meta.json'), 'utf8'));
@@ -18,8 +18,9 @@ const srv = http.createServer((q, r) => {
   if (altYol(q, r) || kapi(q, r, () => new Set([...wss.clients].map(c => c.oyunda)))) return;
   let u; try { u = decodeURIComponent(new URL(q.url, 'http://x').pathname); if (u.includes('\0')) throw 0; } catch { r.writeHead(400).end(); return; }
   if (u === '/adlar.json') { r.writeHead(200, { 'Content-Type': MIME['.json'], 'Cache-Control': 'no-store' }).end(JSON.stringify(adlar() || Array.from({ length: 5 }, (_, i) => st.names?.[i] || ''))); return; }
-  const f = path.normalize(path.join(PUB, u === '/' ? 'index.html' : u)); if (!f.startsWith(PUB + path.sep)) { r.writeHead(403).end(); return; }
-  fs.stat(f, (e, s) => { if (e || !s.isFile()) { r.writeHead(404).end('Yok'); return; } const tag = `"${s.size}-${s.mtimeMs | 0}"`; const h = { 'Content-Type': MIME[path.extname(f)] || 'application/octet-stream', 'Cache-Control': u.startsWith('/map/') && q.url.includes('?v=') ? 'private, max-age=31536000, immutable' : 'no-cache', ETag: tag }; if (q.headers['if-none-match'] === tag) { r.writeHead(304, h).end(); return; } if (f.endsWith('.gz')) h['Content-Encoding'] = 'gzip'; h['Content-Length'] = s.size; r.writeHead(200, h); fs.createReadStream(f).pipe(r); });
+  if (u === '/' || u === '/index.html') { r.writeHead(200, { 'Content-Type': MIME['.html'], 'Cache-Control': 'no-store' }).end(bagla(fs.readFileSync(path.join(PUB, 'index.html'), 'utf8'))); return; }
+  let sur; [u, sur] = coz(u); const f = path.normalize(path.join(PUB, u)); if (!f.startsWith(PUB + path.sep)) { r.writeHead(403).end(); return; }
+  fs.stat(f, (e, s) => { if (e || !s.isFile()) { r.writeHead(404).end('Yok'); return; } const tag = `"${s.size}-${s.mtimeMs | 0}"`; const h = { 'Content-Type': MIME[path.extname(f)] || 'application/octet-stream', 'Cache-Control': sur || u.startsWith('/map/') && q.url.includes('?v=') ? 'private, max-age=31536000, immutable' : 'private, no-cache', ETag: tag }; if (q.headers['if-none-match'] === tag) { r.writeHead(304, h).end(); return; } if (f.endsWith('.gz')) h['Content-Encoding'] = 'gzip'; h['Content-Length'] = s.size; r.writeHead(200, h); fs.createReadStream(f).pipe(r); });
 });
 const wss = new WebSocketServer({ server: srv, maxPayload: 16384, verifyClient: KOPRU ? ({ req }) => req.headers['x-kopru'] === KOPRU : wsIzin }), P = new Map(); let nid = 1;
 const send = (ws, m) => ws.readyState === 1 && ws.send(JSON.stringify(m)); const all = (m, x) => { const s = JSON.stringify(m); for (const p of P.values()) if (p !== x && p.ws.readyState === 1) p.ws.send(s); };

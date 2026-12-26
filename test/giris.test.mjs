@@ -53,6 +53,16 @@ test('alt klasörde çalışır', async t => {
   assert.ok(await ws(u + o + '/', { cookie, origin: u })); assert.equal(await ws(u + o + '/', { origin: u }), false);
   const q = await fetch(u + o + '/cikis', { method: 'POST', headers: { cookie, origin: u }, redirect: 'manual' }); assert.equal(q.headers.get('location'), '/escraft/'); assert.match(q.headers.get('set-cookie'), /Path=\/escraft\/; Max-Age=0/);
 });
+test('dosya adresleri sürümlü', async t => {
+  const K = fs.mkdtempSync(path.join(os.tmpdir(), 'kb-')); hesap(K, 'ekle', 'ayse', '--sor', '--admin'); const u = await ac(t, 3986, { INTERNET: '1', YOL: '/escraft' }, K) + '/escraft/';
+  const cookie = (await gir(u.slice(0, -1), S)).headers.get('set-cookie').split(';')[0], al = (y, h = { cookie }) => fetch(u + y, { headers: h });
+  for (const [sayfa, js] of [['', 'main'], ['yonetim', 'onizle']]) {
+    const r = await al(sayfa), y = await r.text(), s = y.match(new RegExp('src="(s-[0-9a-f]{10})/js/' + js + '.js"'))?.[1]; assert.ok(s, sayfa); assert.equal(r.headers.get('cache-control'), 'no-store'); assert.ok(y.includes('"./' + s + '/vendor/three.module.js"'));
+    for (const f of ['js/' + js + '.js', 'js/worker.js', 'vendor/three.module.js', 'style.css']) { const d = await al(s + '/' + f); assert.equal(d.status, 200, f); assert.match(d.headers.get('cache-control'), /private.*immutable/); await d.arrayBuffer(); }
+    assert.equal((await al(s + '/js/main.js', {})).status, 401); for (const f of ['/..%2f..%2fserver.mjs', '/js/..%2f..%2fserver.mjs', '/map/meta.json', '/index.html']) assert.ok((await al(s + f)).status >= 400, f);
+  }
+  assert.match((await al('js/main.js')).headers.get('cache-control'), /private, no-cache/);
+});
 test('hesap yokken kimse giremez', async t => { const u = await ac(t, 3983, { INTERNET: '1' }); assert.equal((await gir(u, S)).status, 401); assert.equal((await fetch(u + '/adlar.json')).status, 401); });
 test('ilk hal: ayrı dünya, kaydedilmez, sıfırlanır', async t => {
   const K = fs.mkdtempSync(path.join(os.tmpdir(), 'kb-')); hesap(K, 'ekle', 'ayse', '--sor'); const u = await ac(t, 3985, { INTERNET: '1', ILK_SN: '1' }, K);
