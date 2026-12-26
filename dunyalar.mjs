@@ -18,7 +18,7 @@ export function makeIlk(kok) {
     const d = ac(), kuyruk = []; let b = null, girdi = false; d.n++; clearTimeout(d.sure);
     ws.send(JSON.stringify({ t: 'dunya', id: d.id })); // kimlik değiştiyse dünya sıfırlanmıştır, sayfa yenilenir
     ws.on('message', raw => {
-      let s = raw.toString(); if (!girdi) { let m; try { m = JSON.parse(s); } catch { return; } if (m?.t === 'join') { girdi = true; uygula(m, ws.hesap); s = JSON.stringify(m); } }
+      let s = raw.toString(); if (!girdi) { let m; try { m = JSON.parse(s); } catch { return; } if (m?.t === 'join') { girdi = true; uygula(m, ws.hesap); ws.oyunda = m.name; s = JSON.stringify(m); } }
       if (b?.readyState === 1) b.send(s); else if (kuyruk.length < 100) kuyruk.push(s);
     });
     d.port.then(p => {

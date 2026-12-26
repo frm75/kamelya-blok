@@ -6,7 +6,7 @@ export const CHARS = [
   { name: 'Erkek', age: '10 yaş', h: 1.42, skin: '#dba67c', hair: '#1f1a1a', eye: '#4b3020', style: 'curly', top: '#e2483a', sleeve: '#f4f1ea', trim: '#f4f1ea', leg: '#3f8a4a', shorts: 1, shoe: '#22252a', print: 'stripe' },
   { name: 'Kız', age: '12 yaş', h: 1.54, skin: '#f2c8a6', hair: '#7a4524', eye: '#3f6fa8', style: 'long', top: '#8a4cc0', sleeve: '#8a4cc0', trim: '#f08fb8', leg: '#2b3350', shoe: '#f08fb8', print: 'heart', girl: 1 },
   { name: 'Küçük kız', age: '5 yaş', h: 1.10, skin: '#f7d2b4', hair: '#c98a3a', eye: '#4a7a9a', style: 'tails', top: '#ffd03f', sleeve: '#fff4d8', trim: '#ff7fa8', leg: '#fff4f0', shoe: '#ff6f9a', dress: 1, print: 'flower', girl: 1 },
-  { name: 'Baba', age: 'sakallı', h: 1.82, skin: '#e3b088', hair: '#33241b', eye: '#4b3020', style: 'dad', beard: 1, top: '#2d5a57', sleeve: '#2d5a57', trim: '#e6ddc8', leg: '#3a3d45', shoe: '#6d4a2e', print: 'shirt' },
+  { name: 'Baba', age: 'sakallı', h: 1.82, skin: '#e3b088', hair: '#33241b', eye: '#4b3020', style: 'dad', beard: 1, kir: 1, top: '#2d5a57', sleeve: '#2d5a57', trim: '#e6ddc8', leg: '#3a3d45', shoe: '#6d4a2e', print: 'shirt' },
 ];
 export const NPCS = [['#c9ccd1', '#5a5f66', 'short', 1.75], ['#a3161c', '#22252a', 'pony', 1.66], ['#d99a20', '#39506f', 'dad', 1.78], ['#2f5d44', '#6d5138', 'short', 1.72], ['#8fb0c8', '#2b3350', 'pony', 1.62], ['#efe6d2', '#7a4524', 'curly', 1.7]].map(([t, l, style, h], i) => ({ h, skin: ['#f0c39c', '#dba67c', '#e3b088'][i % 3], hair: ['#33241b', '#7a4524', '#8a8a8a', '#1f1a1a'][i % 4], eye: '#4b3020', style, top: t, sleeve: t, trim: '#ffffff', leg: l, shoe: '#22252a', beard: style === 'dad', girl: style === 'pony' }));
 const box = new THREE.BoxGeometry(1, 1, 1);
@@ -14,12 +14,14 @@ const mat = c => new THREE.MeshLambertMaterial({ color: c });
 function B(p, m, w, h, d, x = 0, y = 0, z = 0) { const o = new THREE.Mesh(box, m); o.scale.set(w, h, d); o.position.set(x, y, z); o.castShadow = true; p.add(o); return o; }
 const G = (p, x = 0, y = 0, z = 0) => { const g = new THREE.Group(); g.position.set(x, y, z); p.add(g); return g; };
 function canvasMat(f, w = 64, h = 64) { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.magFilter = THREE.NearestFilter; return new THREE.MeshLambertMaterial({ map: t }); }
+// Kır sakal: koyu zemine gri ve beyaz teller; yer hep aynı ki göz kırparken oynamasın
+const kirla = (g, x, y, w, h) => { for (let j = 0; j < h; j += 2) for (let i = 0; i < w; i += 2) { const r = Math.abs(Math.sin((x + i) * 12.9898 + (y + j) * 78.233) * 43758.5453) % 1; if (r < .24) { g.fillStyle = r < .07 ? '#cbc4b9' : '#7f756b'; g.fillRect(x + i, y + j, 2, Math.min(h - j, 3)); } } };
 const face = (s, shut) => canvasMat(g => {
   g.fillStyle = s.skin; g.fillRect(0, 0, 64, 64); const kid = s.h < 1.6;
   g.fillStyle = 'rgba(235,110,100,.28)'; if (kid || s.girl) { g.fillRect(6, 38, 11, 6); g.fillRect(47, 38, 11, 6); }
   for (const x of [13, 40]) { if (shut) { g.fillStyle = '#5a3a2a'; g.fillRect(x, 32, 11, 2); } else { g.fillStyle = '#fff'; g.fillRect(x, 26, 11, 11); g.fillStyle = s.eye; g.fillRect(x + (x < 30 ? 4 : 1), 27, 7, 10); g.fillStyle = '#15110f'; g.fillRect(x + (x < 30 ? 6 : 3), 29, 4, 6); g.fillStyle = '#fff'; g.fillRect(x + (x < 30 ? 5 : 2), 28, 2, 2); if (s.girl) { g.fillStyle = '#2a1a14'; g.fillRect(x - 1, 24, 13, 2); g.fillRect(x < 30 ? x - 2 : x + 11, 23, 2, 3); } } g.fillStyle = s.hair; g.fillRect(x, s.beard ? 19 : 20, 11, s.beard ? 4 : 2); }
   g.fillStyle = 'rgba(120,60,30,.3)'; g.fillRect(29, 38, 6, 3);
-  if (!s.beard) { g.fillStyle = '#a34a3f'; g.fillRect(24, 47, 16, 2); g.fillRect(22, 45, 2, 2); g.fillRect(40, 45, 2, 2); if (kid) { g.fillStyle = '#fff'; g.fillRect(26, 49, 12, 3); g.fillStyle = '#a34a3f'; g.fillRect(26, 52, 12, 1); } } else { g.fillStyle = s.hair; g.fillRect(16, 43, 32, 5); g.fillRect(0, 40, 10, 24); g.fillRect(54, 40, 10, 24); g.fillRect(0, 50, 64, 14); g.fillStyle = '#c9776a'; g.fillRect(24, 48, 16, 3); }
+  if (!s.beard) { g.fillStyle = '#a34a3f'; g.fillRect(24, 47, 16, 2); g.fillRect(22, 45, 2, 2); g.fillRect(40, 45, 2, 2); if (kid) { g.fillStyle = '#fff'; g.fillRect(26, 49, 12, 3); g.fillStyle = '#a34a3f'; g.fillRect(26, 52, 12, 1); } } else { g.fillStyle = s.hair; g.fillRect(16, 43, 32, 5); g.fillRect(0, 40, 10, 24); g.fillRect(54, 40, 10, 24); g.fillRect(0, 50, 64, 14); if (s.kir) { kirla(g, 16, 43, 32, 5); kirla(g, 0, 44, 10, 20); kirla(g, 54, 44, 10, 20); kirla(g, 10, 50, 44, 14); } g.fillStyle = '#c9776a'; g.fillRect(24, 48, 16, 3); }
 });
 const chest = s => canvasMat(g => {
   g.fillStyle = s.top; g.fillRect(0, 0, 64, 64); g.fillStyle = s.trim;
@@ -47,7 +49,7 @@ export function makeCharacter(s, simple) {
     const p = sac = G(neck, 0, hS * .8, hS * .6), u = hS * .8 + tor * .42; B(p, M.hair, hS * 1.1, u, hS * .24, 0, -u / 2, 0); const p2 = G(p, 0, -u + .02, 0); B(p2, M.hair, hS * .96, tor * .34, hS * .2, 0, -tor * .17, 0); sac.userData.alt = p2; sac.userData.on = [-1, 1].map(q => { const o = G(neck, q * hS * .5, hS * .55, -hS * .4), v = hS * .55 + tor * .42; B(o, M.hair, hS * .2, v, hS * .15, 0, -v / 2, 0); return o; }); }
   if (s.style === 'tails') { H(1.06, .2, .12, 0, .92, -.49); for (const q of [-1, 1]) { B(neck, M.trim, hS * .2, hS * .24, hS * .24, q * hS * .6, hS * .82, hS * .1); const p = G(neck, q * hS * .7, hS * .84, hS * .1); p.userData.r = q * .5; B(p, M.hair, hS * .3, hS * .6, hS * .3, 0, -hS * .28, 0); sway.push([p, 1.3]); } }
   if (s.style === 'dad') { H(1, .22, .16, 0, .98, -.46); H(.7, .14, .5, .05, 1.14, -.1); }
-  if (s.beard) { H(1.06, .3, .5, 0, .1, -.27); H(.7, .16, .14, 0, -.06, -.48); H(.09, .5, .24, -.52, .42, -.12); H(.09, .5, .24, .52, .42, -.12); H(.56, .08, .08, 0, .325, -.5); }
+  if (s.beard) { const sac0 = M.hair; if (s.kir) M.hair = canvasMat(g => { g.fillStyle = s.hair; g.fillRect(0, 0, 32, 32); kirla(g, 0, 0, 32, 32); }, 32, 32); H(1.06, .3, .5, 0, .1, -.27); H(.7, .16, .14, 0, -.06, -.48); H(.09, .5, .24, -.52, .42, -.12); H(.09, .5, .24, .52, .42, -.12); H(.56, .08, .08, 0, .325, -.5); M.hair = sac0; }
   const al = tor * .56 + .02, limb = (px, py, L, wd, m1, m2, foot) => { const a = G(foot ? hip : torso, px, py, 0); B(a, m1, wd, L, wd * 1.02, 0, -L / 2, 0); const b = G(a, 0, -L, 0); B(b, m2, wd * .92, L, wd * .94, 0, -L / 2, 0); return [a, b]; };
   const [aL, eL] = limb(-(w / 2 + aw / 2), tor - .03, al, aw, M.sl, M.skin), [aR, eR] = limb(w / 2 + aw / 2, tor - .03, al, aw, M.sl, M.skin);
   if (!s.shorts && !s.dress && s.print !== 'stripe') for (const e of [eL, eR]) B(e, M.sl, aw * .98, al * .72, aw, 0, -al * .34, 0);

@@ -50,13 +50,16 @@ export function altYol(q, r) {
   q.url = q.url.slice(YOL.length); return false;
 }
 
+// Giriş ekranında dizilen herkes: ad, karakter ya da görünüm, şu an oyunda mı
+const kisiler = on => Object.values(hesaplar().k).map(h => ({ ad: h.ad, ch: h.ch, ...(h.ch === null ? { g: gorT(h.gor) } : {}), on: on.has(h.ad) }));
+
 // true dönerse istek burada yanıtlanmıştır
-export function kapi(q, r) {
+export function kapi(q, r, oyunda = () => new Set()) {
   if (!NET) return false;
   const yol = q.url.split('?')[0];
   const ben = kimlik(q), post = q.method === 'POST';
   if (post && ben && yol !== '/giris' && !ayniYer(q)) { r.writeHead(403).end(); return true; }
-  if (ben && yol === '/ben.json') { const h = bul(ben); r.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }).end(JSON.stringify({ ad: h.ad, ch: h.ch, admin: !!h.admin, ...(h.ch === null ? { g: gorT(h.gor) } : {}) })); return true; }
+  if (ben && yol === '/ben.json') { const h = bul(ben); r.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }).end(JSON.stringify({ ad: h.ad, ch: h.ch, admin: !!h.admin, ...(h.ch === null ? { g: gorT(h.gor) } : {}), o: kisiler(oyunda()) })); return true; }
   if (ben && yol === '/cikis' && post) { git(r, { 'Set-Cookie': `${AD}=; Path=${YOL}/; Max-Age=0; HttpOnly; SameSite=Lax; Secure` }); return true; }
   if (ben && yol === '/yonetim') {
     if (!bul(ben).admin) r.writeHead(403, { 'Content-Type': 'text/plain; charset=utf-8' }).end('Bu sayfa yalnızca yönetici için.');
