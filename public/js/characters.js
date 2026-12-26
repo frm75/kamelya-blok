@@ -2,7 +2,7 @@ import * as THREE from 'three'; import { ITEMS } from './items.js';
 import { poz, pozEmote, mimik } from './poz.js';
 // 5 oynanabilir karakter. Ölçüler metre. Animasyon tamamen yordamsal (diz/dirsek eklemli).
 export const CHARS = [
-  { name: 'Erkek', age: '10 yaş', h: 1.40, skin: '#f0c39c', hair: '#6b4226', eye: '#4a7a3a', style: 'short', top: '#2f7de0', sleeve: '#2f7de0', trim: '#ffd84a', leg: '#39506f', shoe: '#f2f2f0', print: 'star' },
+  { name: 'Erkek', age: '10 yaş', h: 1.40, skin: '#f0c39c', hair: '#dcb35c', eye: '#4a7a3a', style: 'short', top: '#2f7de0', sleeve: '#2f7de0', trim: '#ffd84a', leg: '#39506f', shoe: '#f2f2f0', print: 'star' },
   { name: 'Erkek', age: '10 yaş', h: 1.42, skin: '#dba67c', hair: '#1f1a1a', eye: '#4b3020', style: 'curly', top: '#e2483a', sleeve: '#f4f1ea', trim: '#f4f1ea', leg: '#3f8a4a', shorts: 1, shoe: '#22252a', print: 'stripe' },
   { name: 'Kız', age: '12 yaş', h: 1.54, skin: '#f2c8a6', hair: '#7a4524', eye: '#3f6fa8', style: 'long', top: '#8a4cc0', sleeve: '#8a4cc0', trim: '#f08fb8', leg: '#2b3350', shoe: '#f08fb8', print: 'heart', girl: 1 },
   { name: 'Küçük kız', age: '5 yaş', h: 1.10, skin: '#f7d2b4', hair: '#c98a3a', eye: '#4a7a9a', style: 'tails', top: '#ffd03f', sleeve: '#fff4d8', trim: '#ff7fa8', leg: '#fff4f0', shoe: '#ff6f9a', dress: 1, print: 'flower', girl: 1 },

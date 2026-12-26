@@ -17,14 +17,13 @@ Açılan pencerede yazan adresi aynı ağdaki cihazların tarayıcısında açı
 
 `INTERNET=1` ile oyuna yalnızca kullanıcı adı ve şifreyle girilir. Bu ayar olmadan oyunu internete açmayın.
 
+Önce sunucuda bir yönetici hesabı açın. Şifreyi üretir ve bir kez gösterir:
+
 ```
-node tools/hesap.mjs ekle ayse         # şifre üretir ve bir kez gösterir
-node tools/hesap.mjs ekle ayse --sor   # şifreyi siz yazarsınız
-node tools/hesap.mjs sil ayse
-node tools/hesap.mjs liste
+node tools/hesap.mjs ekle ayse --admin
 ```
 
-Hesaplar kayıt klasöründeki `hesaplar.json` dosyasında, şifreler özetlenmiş olarak durur. Komutu sunucudaki `KAYIT` değeriyle çalıştırın. Değişiklik için oyunu yeniden başlatmak gerekmez.
+Yönetici giriş yapınca menüde **Oyuncuları yönet** bağlantısını görür (`/yonetim`). Oradan hesap açar, karakter atar, şifre yeniler ve hesap siler. Hesaplar kayıt klasöründeki `hesaplar.json` dosyasında, şifreler özetlenmiş olarak durur. Aracı sunucudaki `KAYIT` değeriyle çalıştırın.
 
 | Değişken | Anlamı |
 |---|---|

@@ -1,10 +1,15 @@
-// Oyuncu hesabı yönetimi:  node tools/hesap.mjs ekle <kullanıcı> | sil <kullanıcı> | liste
-// "ekle" var olan kullanıcının şifresini yeniler. Şifre üretilip bir kez gösterilir; kendi şifreniz için sonuna --sor ekleyin.
-import crypto from 'crypto'; import readline from 'readline/promises'; import { hesaplar, kaydet, sil } from '../hesap.mjs';
-const [is, ad, ek] = process.argv.slice(2), H = 'abcdefghjkmnpqrstuvwxyz23456789', uret = () => Array.from({ length: 3 }, () => Array.from({ length: 4 }, () => H[crypto.randomInt(H.length)]).join('')).join('-');
+// Oyuncu hesabı yönetimi (asıl yer oyundaki /yonetim sayfasıdır; bu araç ilk yöneticiyi açmak ve kurtarma içindir)
+//   node tools/hesap.mjs ekle <kullanıcı> [--ad "Oyundaki ad"] [--karakter 0-4] [--admin] [--sor]
+//   node tools/hesap.mjs sifre <kullanıcı> [--sor] | sil <kullanıcı> | liste
+// Şifre üretilip bir kez gösterilir; --sor ile siz yazarsınız.
+import readline from 'readline/promises'; import { parseArgs } from 'util'; import { hesaplar, ekle, sifreDegis, sil, uret, temiz } from '../hesap.mjs';
 try {
-  if (is === 'ekle' && ad) { let s; if (ek === '--sor') { const r = readline.createInterface({ input: process.stdin, output: process.stdout }); s = await r.question('Şifre: '); r.close(); } else s = uret(); const k = await kaydet(ad, s); console.log(ek === '--sor' ? `Kaydedildi: ${k}` : `Kullanıcı: ${k}\nŞifre    : ${s}`); }
-  else if (is === 'sil' && ad) console.log(sil(ad) ? 'Silindi.' : 'Böyle bir kullanıcı yok.');
-  else if (is === 'liste') console.log(Object.keys(hesaplar().k).join('\n') || 'Hiç hesap yok.');
-  else { console.log('Kullanım: node tools/hesap.mjs ekle <kullanıcı> [--sor] | sil <kullanıcı> | liste'); process.exitCode = 1; }
+  const { values: v, positionals: [is, k] } = parseArgs({ allowPositionals: true, options: { ad: { type: 'string' }, karakter: { type: 'string' }, admin: { type: 'boolean' }, sor: { type: 'boolean' } } });
+  if ((is === 'ekle' || is === 'sifre') && k) {
+    let s = uret(); if (v.sor) { const r = readline.createInterface({ input: process.stdin, output: process.stdout }); s = await r.question('Şifre: '); r.close(); }
+    if (is === 'ekle') await ekle(k, s, { ad: v.ad, ch: v.karakter === undefined ? null : +v.karakter, admin: v.admin }); else await sifreDegis(k, s);
+    console.log(v.sor ? 'Kaydedildi.' : `Kullanıcı: ${temiz(k)}\nŞifre    : ${s}`);
+  } else if (is === 'sil' && k) console.log(sil(k) ? 'Silindi.' : 'Böyle bir kullanıcı yok.');
+  else if (is === 'liste') console.log(Object.entries(hesaplar().k).map(([a, q]) => `${a}\t${q.ad}\tkarakter ${q.ch ?? 'seçilmedi'}${q.admin ? '\työnetici' : ''}`).join('\n') || 'Hiç hesap yok.');
+  else { console.log('Kullanım: node tools/hesap.mjs ekle|sifre|sil <kullanıcı> | liste'); process.exitCode = 1; }
 } catch (e) { console.error(e.message); process.exitCode = 1; }

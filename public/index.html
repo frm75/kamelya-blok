@@ -23,6 +23,7 @@
   <div id="chars" role="radiogroup" aria-label="Karakter"></div>
   <div id="modes" role="radiogroup" aria-label="Oyun türü"><button type="button" role="radio" data-m="1"><b>Macera</b> Topla, üret, acık, uyu</button><button type="button" role="radio" data-m="0"><b>Serbest</b> Sınırsız blok, uçma</button></div>
   <form id="join"><label for="name">Karakterin adı</label><input id="name" maxlength="16" autocomplete="off" placeholder="İstediğin adı yaz"><button id="go" disabled><span>Harita yükleniyor</span></button></form>
+  <form id="hesap" method="post" action="/cikis" hidden><a id="yonet" href="/yonetim" hidden>Oyuncuları yönet</a><button>Çıkış yap</button></form>
   <p class="attr">Harita verisi © OpenStreetMap katkıcıları (ODbL)</p></div></section>
 <section id="pause" class="panel" hidden><header><h2>Mola</h2></header><div class="cols"><div><button id="resume" class="main">Oyuna dön</button>
   <label>Görüntü kalitesi<select id="q"><option value="0">Düşük</option><option value="1">Orta</option><option value="2">Yüksek</option><option value="3">En yüksek</option></select></label>

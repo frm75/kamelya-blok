@@ -9,9 +9,9 @@ async function ac(t, port, env, K = fs.mkdtempSync(path.join(os.tmpdir(), 'kb-')
 }
 const ws = (u, headers) => new Promise(r => { const s = new WebSocket(u.replace('http', 'ws'), { headers }); s.on('open', () => { s.terminate(); r(true); }); s.on('error', () => r(false)); });
 const gir = (u, sifre, ip = '1.1.1.1', kullanici = 'ayse') => fetch(u + '/giris', { method: 'POST', body: new URLSearchParams({ kullanici, sifre }), headers: { 'cf-connecting-ip': ip }, redirect: 'manual' });
-test('şifresiz yerel ağ eskisi gibi', async t => { const u = await ac(t, 3981, { INTERNET: '' }); assert.equal((await fetch(u + '/adlar.json')).status, 200); assert.match(await (await fetch(u)).text(), /id="hud"/); assert.ok(await ws(u)); });
+test('şifresiz yerel ağ eskisi gibi', async t => { const u = await ac(t, 3981, { INTERNET: '' }); assert.equal((await fetch(u + '/adlar.json')).status, 200); assert.match(await (await fetch(u)).text(), /id="hud"/); assert.ok(await ws(u)); for (const y of ['/yonetim', '/ben.json']) assert.equal((await fetch(u + y)).status, 404); });
 test('şifreli kurulum', async t => {
-  const K = fs.mkdtempSync(path.join(os.tmpdir(), 'kb-')); hesap(K, 'ekle', 'ayse', '--sor'); const u = await ac(t, 3982, { INTERNET: '1' }, K);
+  const K = fs.mkdtempSync(path.join(os.tmpdir(), 'kb-')); hesap(K, 'ekle', 'ayse', '--sor', '--admin'); const u = await ac(t, 3982, { INTERNET: '1' }, K);
   for (const y of ['/adlar.json', '/map/world.bin.gz', '/map/meta.json', '/js/main.js', '/index.html', '//adlar.json', '/giris/../adlar.json']) assert.equal((await fetch(u + y)).status, 401, y);
   assert.match(await (await fetch(u)).text(), /name="sifre"/); assert.equal(await ws(u, { origin: u }), false);
   assert.equal((await gir(u, 'yanlis')).status, 401); for (const k of ['yok', '__proto__', 'constructor', '']) assert.equal((await gir(u, S, '4.4.4.4', k)).status, 401, k);
@@ -21,10 +21,21 @@ test('şifreli kurulum', async t => {
   for (const k of ['kb_giris=9999999999999.sahte', 'kb_giris=1.x', 'kb_giris=', 'kb_giris=X19wcm90b19f.9999999999999.x', cookie.replace(/\.\d/, '.9'), cookie.replace(/=[^.]+/, '=' + Buffer.from('mehmet').toString('base64url'))]) assert.equal((await fetch(u + '/adlar.json', { headers: { cookie: k } })).status, 401, k);
   const kod = await Promise.all(Array.from({ length: 14 }, () => gir(u, 'yanlis', '2.2.2.2').then(r => r.status))); assert.equal(kod.filter(k => k === 401).length, 10);
   assert.equal((await gir(u, S, '2.2.2.2')).status, 429); assert.equal((await gir(u, S, '3.3.3.3', ' AYSE ')).status, 303);
-  // oyun açıkken eklenen hesap girer; başkasının karakter adını alamaz
-  hesap(K, 'ekle', 'mehmet', '--sor'); const c2 = (await gir(u, S, '5.5.5.5', 'mehmet')).headers.get('set-cookie').split(';')[0];
-  const katil = cookie => new Promise((ok, no) => { const s = new WebSocket(u.replace('http', 'ws'), { headers: { cookie, origin: u } }); s.on('error', no); s.on('open', () => s.send(JSON.stringify({ t: 'join', name: 'Kahraman', ch: 0 }))); s.on('message', d => { const m = JSON.parse(d); if (m.t === 'hi') { s.terminate(); setTimeout(() => ok(m.name), 100); } }); });
-  assert.equal(await katil(cookie), 'Kahraman'); assert.equal(await katil(c2), 'Kahraman 2'); assert.equal(await katil(cookie), 'Kahraman');
-  hesap(K, 'sil', 'ayse'); assert.equal((await fetch(u + '/adlar.json', { headers: { cookie } })).status, 401); assert.equal((await fetch(u + '/adlar.json', { headers: { cookie: c2 } })).status, 200);
+  // yönetim: yalnızca yönetici ve yalnızca kendi sayfasından
+  const yon = (cookie, f, origin = u) => fetch(u + '/yonetim', { method: 'POST', body: new URLSearchParams(f), headers: { cookie, origin } });
+  assert.match(await (await fetch(u + '/yonetim', { headers: { cookie } })).text(), /Yeni oyuncu/); assert.equal((await yon(cookie, { is: 'sil', k: 'x' }, 'https://baska.example')).status, 403);
+  let y = await (await yon(cookie, { is: 'ekle', k: 'Mehmet', ad: 'Mehmet <b>', ch: '3', sifre: '' })).text(); const ms = y.match(/Şifre: ([a-z0-9-]{14})/)[1]; assert.doesNotMatch(y, /<b>Mehmet <b>|Mehmet <b>/);
+  for (const f of [{ k: 'mehmet', ad: 'Z' }, { k: 'zeki', ad: 'mehmet b' }, { k: 'a b', ad: 'Z' }, { k: 'zeki', ad: 'Zeki', ch: '7' }, { k: 'zeki', ad: 'Zeki', sifre: 'kisa' }]) assert.match(await (await yon(cookie, { is: 'ekle', ...f })).text(), /role="alert"/, JSON.stringify(f));
+  assert.match(await (await yon(cookie, { is: 'sil', k: 'ayse' })).text(), /Kendi hesabını/);
+  const c2 = (await gir(u, ms, '5.5.5.5', 'mehmet')).headers.get('set-cookie').split(';')[0], ben = async c => (await fetch(u + '/ben.json', { headers: { cookie: c } })).json();
+  assert.equal((await fetch(u + '/yonetim', { headers: { cookie: c2 } })).status, 403); assert.equal((await yon(c2, { is: 'sil', k: 'ayse' })).status, 403);
+  assert.deepEqual(await ben(c2), { ad: 'Mehmet b', ch: 3, admin: false }); assert.deepEqual(await ben(cookie), { ad: 'ayse', ch: null, admin: true });
+  // başkasının adını ve karakterini isteyen, kendi hesabınınkini alır
+  const katil = cookie => new Promise((ok, no) => { const s = new WebSocket(u.replace('http', 'ws'), { headers: { cookie, origin: u } }); s.on('error', no); s.on('open', () => s.send(JSON.stringify({ t: 'join', name: 'ayse', ch: 1 }))); s.on('message', async d => { const m = JSON.parse(d); if (m.t === 'hi') { const l = await (await fetch(u + '/adlar.json', { headers: { cookie } })).json(); s.terminate(); setTimeout(() => ok([m.name, l]), 100); } }); });
+  let [n, l] = await katil(c2); assert.equal(n, 'Mehmet b'); assert.equal(l[3], 'Mehmet b'); assert.equal(l[1], ''); [n] = await katil(cookie); assert.equal(n, 'ayse');
+  await yon(cookie, { is: 'karakter', k: 'mehmet', ch: '0' }); assert.equal((await ben(c2)).ch, 0);
+  assert.match((await fetch(u + '/cikis', { method: 'POST', headers: { cookie: c2, origin: u }, redirect: 'manual' })).headers.get('set-cookie'), /Max-Age=0/);
+  await yon(cookie, { is: 'sifre', k: 'mehmet', sifre: '' }); assert.equal((await fetch(u + '/adlar.json', { headers: { cookie: c2 } })).status, 401);
+  hesap(K, 'sil', 'ayse'); assert.equal((await fetch(u + '/adlar.json', { headers: { cookie } })).status, 401);
 });
 test('hesap yokken kimse giremez', async t => { const u = await ac(t, 3983, { INTERNET: '1' }); assert.equal((await gir(u, S)).status, 401); assert.equal((await fetch(u + '/adlar.json')).status, 401); });
