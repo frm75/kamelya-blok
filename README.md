@@ -1,4 +1,4 @@
-# Kamelya Blok
+# EsCraft
 
 Tarayıcıda çalışan, çok oyunculu blok oyunu. Harita, İstanbul Ataşehir'deki Atatürk Mahallesi'nin OpenStreetMap verisinden üretilir. Bilgisayarda ve tablette oynanır.
 
@@ -30,10 +30,11 @@ Yönetici giriş yapınca menüde **Oyuncuları yönet** bağlantısını görü
 | `INTERNET` | `1`: girişi zorunlu kılar. Giriş çerezi yalnızca HTTPS'te çalışır. Boşsa giriş sorulmaz (yerel ağ). |
 | `HOST` | Dinlenen adres. Vekil arkasında `127.0.0.1` yapın. |
 | `PORT` | Varsayılan `3000`. |
+| `YOL` | Oyunun alt klasörü, örneğin `/escraft`. Boşsa kökte çalışır. |
 | `KAYIT` | Dünya kaydının klasörü. |
 | `IP_BASLIK` | Ziyaretçi IP'sini taşıyan başlık. Varsayılan `cf-connecting-ip` (Cloudflare). Başka vekilde, vekilin kendisinin yazdığı bir başlık seçin. |
 
-Örnek systemd birimi: `sunucu/kamelya-blok.service`. Önüne HTTPS sağlayan ve WebSocket geçiren bir vekil ya da Cloudflare Tunnel koyun.
+Örnekler `sunucu/` klasöründe: systemd birimi, nginx ayarı ve oyun listesi sayfası. Önüne HTTPS sağlayan ve WebSocket geçiren bir vekil ya da Cloudflare Tunnel koyun.
 
 ## Geliştirme
 

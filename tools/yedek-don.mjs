@@ -3,7 +3,7 @@ import fs from 'fs'; import path from 'path'; import net from 'net'; import read
 import { yedekler, yedekle, gecerli } from '../guven.mjs';
 const SAVE = path.join(process.env.KAYIT || path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'kayit'), 'dunya.json');
 const acik = port => new Promise(r => { const s = net.connect(port, '127.0.0.1'); s.on('connect', () => { s.destroy(); r(true); }); s.on('error', () => r(false)); });
-if (!process.env.KAYIT && (await acik(3000) || await acik(3001))) { console.log('\n  Oyun açık görünüyor. Önce Kamelya Blok Sunucusu penceresini kapat, sonra yeniden dene.\n'); process.exit(1); }
+if (!process.env.KAYIT && (await acik(3000) || await acik(3001))) { console.log('\n  Oyun açık görünüyor. Önce EsCraft Sunucusu penceresini kapat, sonra yeniden dene.\n'); process.exit(1); }
 const l = yedekler(SAVE).reverse().slice(0, 40); if (!l.length) { console.log('\n  Henüz yedek yok.\n'); process.exit(1); }
 const yaz = f => path.basename(f).replace(/^dunya-(\d+)-(\d+)-(\d+)_(\d+)-(\d+)-(\d+)(.*)\.json$/, (_, y, a, g, s, d, n, e) => `${g}.${a}.${y} ${s}:${d}${e ? '  (geri dönmeden önceki hâl)' : ''}`);
 console.log('\n  Yedekler (en yenisi üstte):\n'); l.forEach((f, i) => { let k = 'okunamıyor'; try { const s = JSON.parse(fs.readFileSync(f, 'utf8')); k = `${Object.keys(s.edits).length} değişen blok, ${Object.keys(s.players || {}).length} oyuncu`; } catch { } console.log(`  ${String(i + 1).padStart(2)}.  ${yaz(f)}   ${k}`); });

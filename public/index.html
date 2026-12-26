@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><title>Kamelya Blok: Ataşehir</title>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><title>EsCraft: Ataşehir</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%23d0633a'/><circle cx='16' cy='16' r='8' fill='%23ffe1e6'/><circle cx='16' cy='16' r='3' fill='%23ffc93a'/></svg>">
 <link rel="stylesheet" href="style.css"><script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script></head><body>
 <canvas id="c"></canvas>
@@ -19,11 +19,11 @@
 <section id="inv" class="panel" hidden><header><h2>Çanta</h2><p>Bloğa tıkla, seçili kutuya gelsin.</p></header><div id="cats"></div><div id="surv"><div><div id="ch"></div><div id="slots" class="grid"></div><div id="acts"></div></div><div id="rec"></div></div></section>
 <section id="map" class="panel" hidden><header><h2>Mahalle haritası</h2><p>Gitmek istediğin yere tıkla, oraya ışınlan.</p></header><div class="mapwrap"><canvas id="big"></canvas></div></section>
 <section id="tab" class="panel small" hidden></section>
-<section id="menu"><canvas id="cast"></canvas><div class="card"><h1>Kamelya Blok</h1><p class="sub">Ataşehir Atatürk Mahallesi, Kamelya 1 Sitesi ve çevresi</p>
+<section id="menu"><canvas id="cast"></canvas><div class="card"><h1>EsCraft</h1><p class="sub">Ataşehir Atatürk Mahallesi, Kamelya 1 Sitesi ve çevresi</p>
   <div id="chars" role="radiogroup" aria-label="Karakter"></div>
   <div id="modes" role="radiogroup" aria-label="Oyun türü"><button type="button" role="radio" data-m="1"><b>Macera</b> Topla, üret, acık, uyu</button><button type="button" role="radio" data-m="0"><b>Serbest</b> Sınırsız blok, uçma</button></div>
   <form id="join"><label for="name">Karakterin adı</label><input id="name" maxlength="16" autocomplete="off" placeholder="İstediğin adı yaz"><button id="go" disabled><span>Harita yükleniyor</span></button></form>
-  <form id="hesap" method="post" action="/cikis" hidden><a id="yonet" href="/yonetim" hidden>Oyuncuları yönet</a><button>Çıkış yap</button></form>
+  <form id="hesap" method="post" action="cikis" hidden><a id="yonet" href="yonetim" hidden>Oyuncuları yönet</a><button>Çıkış yap</button></form>
   <p class="attr">Harita verisi © OpenStreetMap katkıcıları (ODbL)</p></div></section>
 <section id="pause" class="panel" hidden><header><h2>Mola</h2></header><div class="cols"><div><button id="resume" class="main">Oyuna dön</button>
   <label>Görüntü kalitesi<select id="q"><option value="0">Düşük</option><option value="1">Orta</option><option value="2">Yüksek</option><option value="3">En yüksek</option></select></label>

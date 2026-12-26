@@ -1,5 +1,5 @@
 [Unit]
-Description=Kamelya Blok oyun sunucusu
+Description=EsCraft oyun sunucusu
 After=network-online.target
 Wants=network-online.target
 
@@ -7,7 +7,7 @@ Wants=network-online.target
 User=kamelya
 Group=kamelya
 WorkingDirectory=/opt/kamelya-blok
-Environment=INTERNET=1 HOST=127.0.0.1 PORT=3020 KAYIT=/var/lib/kamelya-blok
+Environment=INTERNET=1 HOST=127.0.0.1 PORT=3020 YOL=/escraft KAYIT=/var/lib/kamelya-blok
 ExecStart=/usr/bin/node server.mjs
 Restart=always
 RestartSec=3

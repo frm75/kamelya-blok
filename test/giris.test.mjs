@@ -38,4 +38,14 @@ test('şifreli kurulum', async t => {
   await yon(cookie, { is: 'sifre', k: 'mehmet', sifre: '' }); assert.equal((await fetch(u + '/adlar.json', { headers: { cookie: c2 } })).status, 401);
   hesap(K, 'sil', 'ayse'); assert.equal((await fetch(u + '/adlar.json', { headers: { cookie } })).status, 401);
 });
+test('alt klasörde çalışır', async t => {
+  const K = fs.mkdtempSync(path.join(os.tmpdir(), 'kb-')); hesap(K, 'ekle', 'ayse', '--sor', '--admin'); const u = await ac(t, 3984, { INTERNET: '1', YOL: '/escraft' }, K), o = '/escraft';
+  const y = await fetch(u + o, { redirect: 'manual' }); assert.equal(y.status, 301); assert.equal(y.headers.get('location'), '/escraft/');
+  for (const [a, k] of [['/', 404], ['/giris', 404], ['/escraftx/', 404], [o + '/adlar.json', 401], [o + '/map/meta.json', 401]]) assert.equal((await fetch(u + a)).status, k, a);
+  assert.match(await (await fetch(u + o + '/')).text(), /action="\/escraft\/giris"/);
+  const r = await gir(u + o, S), c = r.headers.get('set-cookie'), cookie = c.split(';')[0]; assert.equal(r.headers.get('location'), '/escraft/'); assert.match(c, /Path=\/escraft\/;/);
+  assert.match(await (await fetch(u + o + '/', { headers: { cookie } })).text(), /id="hud"/); assert.doesNotMatch(await (await fetch(u + o + '/yonetim', { headers: { cookie } })).text(), /action="\/yonetim"/);
+  assert.ok(await ws(u + o + '/', { cookie, origin: u })); assert.equal(await ws(u + o + '/', { origin: u }), false);
+  const q = await fetch(u + o + '/cikis', { method: 'POST', headers: { cookie, origin: u }, redirect: 'manual' }); assert.equal(q.headers.get('location'), '/escraft/'); assert.match(q.headers.get('set-cookie'), /Path=\/escraft\/; Max-Age=0/);
+});
 test('hesap yokken kimse giremez', async t => { const u = await ac(t, 3983, { INTERNET: '1' }); assert.equal((await gir(u, S)).status, 401); assert.equal((await fetch(u + '/adlar.json')).status, 401); });
