@@ -52,7 +52,7 @@ export class Aile {
   feed(p, m) {
     const q = this.sim.mobs.get(m.id), y = q && YEM[q.k]; if (!y || p.s[6] !== y || Math.hypot(q.x - p.s[0], q.y - p.s[1], q.z - p.s[2]) > 7) return; const no = s => this.tell(p, 'yem', { s });
     if (q.yavru > 0) q.yavru = Math.max(1, q.yavru - 30); else if (q.ask > 0) return no('Karnı tok, şimdi eşini arıyor'); else if (q.din > 0) return no('Biraz dinlensin, sonra yine besle'); else if ([...this.sim.mobs.values()].filter(o => o.ev).length >= EVCIL && !q.ev) return no('Mahallede yeterince evcil hayvan var'); else { q.ask = 40; q.kim = p.id; }
-    q.ev = 1; q.hp = MOBS[q.k].hp; this.mark(); this.tell(p, 'yem', { ok: 1, i: y }); this.all({ t: 'love', p: [q.x, q.y, q.z], id: 0 });
+    q.ev = 1; q.hp = MOBS[q.k].hp; this.mark(); this.tell(p, 'yem', { ok: 1, i: y }); this.iyi?.olay(p, 'besle', 1, 'm' + q.id); this.all({ t: 'love', p: [q.x, q.y, q.z], id: 0 });
   }
   step(dt, players) {
     const sim = this.sim, say = [];

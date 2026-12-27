@@ -30,7 +30,7 @@ export function durum(h, k, now) { // k. otobüsün o andaki yeri
 }
 export function makeOtobus({ araba, kav, meta, grup, me, now, toast, A, TOUCH, textTex, others, open, mode, hits, cap, LS }) {
   const H = (meta.otobus || []).map(h => ({ ...tarife(h, kav), ad: h.ad, renk: h.renk })), D = meta.duraklar || [], B = []; H.forEach((h, l) => { for (let k = 0; k < h.say; k++) B.push({ l, k, h, no: B.length, m: null, s: null, kp: 0 }); });
-  const ui = document.querySelector('#otb'), yazi = ui.firstElementChild, dug = ui.lastElementChild; let ist = false, uiT = 0, sonSen = 0, kapida = null; dug.onclick = () => dugme() || araba.dugme(); dug.onpointerdown = e => e.stopPropagation();
+  const ui = document.querySelector('#otb'), yazi = ui.firstElementChild, dug = ui.lastElementChild; let etk = null; let ist = false, uiT = 0, sonSen = 0, kapida = null; dug.onclick = () => dugme() || araba.dugme(); dug.onpointerdown = e => e.stopPropagation();
   // ---- görünüş ----
   const lam = new THREE.MeshLambertMaterial({ vertexColors: true }), cam = new THREE.MeshLambertMaterial({ color: '#9fc4d2', transparent: true, opacity: .26, depthWrite: false, side: THREE.DoubleSide }), isik = new THREE.MeshBasicMaterial({ vertexColors: true }), ORT = {}, K = '#1c2026';
   function parca(l) { // hat başına bir kez kurulan ortak geometri
@@ -69,7 +69,7 @@ export function makeOtobus({ araba, kav, meta, grup, me, now, toast, A, TOUCH, t
       else if (araba.icinde()) { if (TOUCH) d = 'İn'; }
       else if (araba.yakin()) d = 'Arabaya bin';
       if (!s && !d && !me.car && !me.ride) { const i = D.findIndex(q => Math.abs(q.in[0] - me.p.x) < 9 && Math.abs(q.in[2] - me.p.z) < 9 && Math.abs(q.in[1] - me.p.y) < 4 && Math.hypot(q.in[0] - me.p.x, q.in[2] - me.p.z) < 9); if (i >= 0) { const l = kala(i); if (l.length) s = `${D[i].s} durağı · ${l.slice(0, 2).map(q => `Hat ${q[1]}: ${sure(q[0])}`).join(', ')}`; } } }
-    yaz(yazi, s); yazi.hidden = !s; if (d) yaz(dug, TOUCH ? d : d + ' (R)'); dug.hidden = !d; ui.classList.toggle('bin', d === 'Otobüse bin');
+    yaz(yazi, s); yazi.hidden = !s; if (d) yaz(dug, TOUCH ? d : d + ' (R)'); dug.hidden = !d; if (etk ||= document.querySelector('#etk')) etk.classList.toggle('ust', !!(s || d)); /* iki düğme üst üste binmesin */ ui.classList.toggle('bin', d === 'Otobüse bin');
   }
   function tick(dt, c, gece) {
     const T = now(); isik.color.setScalar(.7 + gece * 1.6); for (const b of B) { const s = b === me.bus && b.s ? b.s : durum(b.h, b.k, T), d = Math.hypot(s.x - c.x, s.z - c.z); b.s = s; b.u = d; if (d > 280) { if (b.m) b.m.visible = false; continue; } const m = b.m || kur(b); m.visible = true; m.position.set(s.x, s.y, s.z); m.rotation.set(s.egim, s.yaw, 0);

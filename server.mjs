@@ -1,7 +1,7 @@
 // EsCraft - yerel ağ sunucusu (http + websocket). Kullanım: node server.mjs [port]
 import http from 'http'; import fs from 'fs'; import path from 'path'; import os from 'os'; import { fileURLToPath } from 'url'; import { WebSocketServer } from 'ws';
 import { W, H, HO, B, BLOCKS } from './public/js/blocks.js'; import { MOBS, IT, ITEMS, phase, isNight, DAY } from './public/js/items.js'; import { Sim } from './mobs.mjs'; import { Motor, cleanS } from './motor.mjs';
-import { Aile } from './aile.mjs';
+import { Aile } from './aile.mjs'; import { Iyilik } from './iyilik.mjs';
 import { safe, urgent, takeOver, mark, twice, write, oku, yedekle } from './guven.mjs'; import { Arsalar } from './arsa.mjs'; import { altYol, kapi, wsIzin, gecerliMi, uygula, adlar } from './giris.mjs'; import { gorT } from './public/js/gorunum.js'; import { KOPRU, makeIlk } from './dunyalar.mjs'; import { bagla, coz } from './surum.mjs';
 const ROOT = path.dirname(fileURLToPath(import.meta.url)), PUB = path.join(ROOT, 'public'), SAVE = path.join(process.env.KAYIT || path.join(ROOT, 'kayit'), 'dunya.json');
 const PORT = +(process.argv.slice(2).find(a => /^\d+$/.test(a)) || process.env.PORT || 3000);
@@ -29,6 +29,7 @@ const clean = (s, n) => String(s ?? '').replace(/[\u0000-\u001f<>]/g, '').trim()
 const motor = new Motor(sim, st, (m, to) => to ? P.get(to) && send(P.get(to).ws, m) : all(m), () => [...P.values()], () => { dirty = true; });
 const aile = new Aile({ sim, motor, st, P, meta, send, all, mark: () => { dirty = true; }, phase: ph }); // esnaf, başarımlar, hayvan üretme, Kor Bekçi
 const arsa = motor.arsa = new Arsalar({ st, sim, meta, P, send, all, mark: () => { dirty = true; }, geri: (q, p) => { q = cleanS(q); if (q) send(p.ws, { t: 'give', l: [q] }); } });
+const iyi = aile.iyi = new Iyilik({ sim, motor, st, P, meta, send, all, mark: () => { dirty = true; }, phase: ph, aile }, PUB); // iyilik görevleri
 motor.restore(st.ground);
 const LOOT = [[IT.APPLE, 3, .7], [IT.BREAD, 2, .5], [IT.SIMIT, 3, .4], [IT.STICK, 6, .5], [IT.COAL, 4, .4], [IT.IRON, 2, .2], [IT.SEEDS, 5, .4], [IT.STRING, 3, .2], [IT.FEATHER, 3, .2], [IT.LEATHER, 3, .15]];
 const LOOTG = [[IT.LIGHTER, 1, 1], [B.OBSIDIAN, 10, 2], [IT.GOLDI, 5, 1], [IT.GAPPLE, 1, 1], [IT.FLINT, 3, .6]], LOOTF = [[IT.GEM, 3, .6], [IT.GOLDI, 6, .8], [IT.IRON, 6, .8], [IT.ROD, 2, .5], [B.WART0, 5, .8], [IT.GAPPLE, 1, .3], [B.OBSIDIAN, 4, .5], [IT.ARROW, 12, .6], [IT.LAPIS, 8, .5]];
@@ -50,7 +51,7 @@ wss.on('connection', (ws, q0) => {
     if (urgent(m)) tok = Math.max(tok, 1);
     if (m.t === 'b' && Array.isArray(m.l) && tok + (Date.now() - last) * .03 < 1) return send(ws, { t: 'b', q: 1, by: 0, l: m.l.slice(0, 8).filter(e => Array.isArray(e) && e.every(Number.isInteger)).map(e => [e[0], e[1], e[2], sim.get(e[0], e[1], e[2])]) });
     const now = Date.now(); tok = Math.min(60, tok + (now - last) * .03); last = now; if (tok < 1) { if (m.t === 'b' && Array.isArray(m.l)) for (const e of m.l.slice(0, 8)) if (Array.isArray(e) && e.every(num)) send(ws, { t: 'undo', e }); return; } tok--;
-    if (aile.msg(p, m) || arsa.msg(p, m)) return;
+    if (aile.msg(p, m) || arsa.msg(p, m) || iyi.msg(p, m)) return;
     if (m.t === 'b' && Array.isArray(m.l)) mark(p, m.l, sim); else if (m.t === 'drop' && twice(p, m)) return;
     if (m.t === 'copen' && lockC.get(p.chest) === p.id) lockC.delete(p.chest); else if (m.t === 'cclose' && Number.isInteger(m.i) && m.i !== p.chest) return;
     if (m.t === 'b' && Array.isArray(m.l)) { const l = m.l.slice(0, 8).filter(e => Array.isArray(e) && e.length === 4 && e.every(Number.isInteger) && e[0] >= 0 && e[0] < W && e[2] >= 0 && e[2] < W && e[1] > 0 && e[1] < H && BLOCKS[e[3]] && !['BEDROCK', 'BARRIER'].includes(BLOCKS[e[3]].key)); const old = l.map(([x, y, z, id]) => { const o = sim.get(x, y, z), i = idx(x, y, z); if (id !== B.CHEST && o === B.CHEST) { for (const q of chest(i)) if (q) motor.drop(q, x + .5, y + .5, z + .5); delete st.chests[i]; } return o; }); for (const [x, y, z, id] of l) { const i = idx(x, y, z); st.edits[i] = id; if (id === B.WHEAT0 || id === B.SAPLING || id === B.WART0) st.crops[i] = T(); else delete st.crops[i]; } if (l.length) { dirty = true; all({ t: 'b', l, by: p.id }, p); l.forEach(([x, y, z, id], k) => motor.touch(x, y, z, old[k], id)); } }
@@ -82,7 +83,7 @@ wss.on('connection', (ws, q0) => {
   ws.on('close', () => { if (p && P.get(p.id) === p) { P.delete(p.id); if (lockC.get(p.chest) === p.id) lockC.delete(p.chest); checkSleep(); all({ t: 'out', id: p.id }); console.log(`- ${p.name}`); } });
 });
 setInterval(() => { const l = []; for (const p of P.values()) if (p.s) l.push([p.id, ...p.s]); if (l.length > 1) all({ t: 's', n: Date.now(), l }); }, 50);
-setInterval(safe(() => { if (!P.size) return; try { motor.tick(.1); } catch (e) { console.log('motor:', e); } const l = sim.tick(.1, [...P.values()], ph(), st.mon, motor); all({ t: 'm', n: Date.now(), l }); }, 'canlılar'), 100);
+setInterval(safe(() => { if (!P.size) return; try { motor.tick(.1); } catch (e) { console.log('motor:', e); } try { iyi.step(.1); } catch (e) { console.log('iyilik:', e); } const l = sim.tick(.1, [...P.values()], ph(), st.mon, motor); all({ t: 'm', n: Date.now(), l }); }, 'canlılar'), 100);
 setInterval(safe(() => { if (!P.size) return; const out = []; for (const k in st.crops) { const i = +k, y = Math.floor(i / (W * W)), r = i % (W * W), x = r % W, z = Math.floor(r / W), b = sim.get(x, y, z), age = T() - st.crops[k]; if (b === B.SAPLING) { if (age > 75) { out.push(...sim.tree(x, y, z).filter(e => !arsa.gecmez(x, y, z, e[0], e[1], e[2]))); delete st.crops[k]; } } else if (b >= B.WHEAT0 && b < B.WHEAT3) { const s = B.WHEAT0 + Math.min(3, Math.floor(age / 45)); if (s !== b) out.push([x, y, z, s]); if (s === B.WHEAT3) delete st.crops[k]; } else if (b >= B.WART0 && b < B.WART2) { const s = B.WART0 + Math.min(2, Math.floor(age / 60)); if (s !== b) out.push([x, y, z, s]); if (s === B.WART2) delete st.crops[k]; } else delete st.crops[k]; } motor.put(out); }, 'ekin'), 4000);
 setInterval(() => { for (const ws of wss.clients) { if (!ws.alive || !gecerliMi(ws.istek)) { ws.terminate(); continue; } ws.alive = false; ws.ping(); } }, 15000);
 srv.on('error', e => { if (e.code === 'EADDRINUSE' && process.argv.includes('--ac')) import('./tools/tarayici.mjs').then(m => m.openGame('http://localhost:' + PORT)).finally(() => setTimeout(() => process.exit(1), 500)); else setTimeout(() => process.exit(1), 50); console.log(e.code === 'EADDRINUSE' ? `Port ${PORT} dolu. Oyun zaten açık olabilir; değilse: node server.mjs 3001` : e); });

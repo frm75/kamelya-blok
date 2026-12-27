@@ -30,12 +30,12 @@ export class Halk {
   ac(y) { // yolu birer metrelik noktalara böl, iki köylüsünü yarat
     const l = y.l, p = []; let acc = 0; for (let k = 3; k < l.length; k += 3) { const a = [l[k - 3] / 10, l[k - 2] / 10, l[k - 1] / 10], b = [l[k] / 10, l[k + 1] / 10, l[k + 2] / 10], L = Math.hypot(b[0] - a[0], b[2] - a[2]); for (; acc < L; acc++) { const f = acc / L; p.push([a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f]); } acc -= L; } y.p = p; y.g = p.map(q => { const g = this.env.kav.uzerinde(q[0], q[2]); return g && g.j >= 0 ? g : null; });
     y.k = [0, 1].map(q => { const s = y.i * 2 + q, r = j => h(s, j), sec = (l, j) => l[r(j) * l.length | 0], kiz = r(1) < .5, cocuk = r(2) < .2, yasli = !cocuk && r(3) < .22, bas = kiz ? !cocuk && r(4) < .4 ? 'ortu' : 'uzun' : r(4) < .22 ? 'sapka' : 'kisa';
-      return { s, r: r(5), v: (yasli ? .75 : 1) + r(6) * .4, f: r(7), boy: cocuk ? .62 + r(8) * .12 : .94 + r(8) * .12, bas, kiz, ten: sec(TEN, 9), sac: bas === 'ortu' ? sec(ORTU, 10) : sec(yasli ? AK : SAC, 10), ust: sec(UST, 11), alt: sec(ALT, 12), etek: kiz && r(13) < .55, canta: !cocuk && r(14) < .3 ? sec(CANTA, 15) : 0, g: 0, dur: 0, ara: 0, a: null, yaw: null, by: 0, sel: 0, d: 0 }; });
+      return { s, yasli, r: r(5), v: (yasli ? .75 : 1) + r(6) * .4, f: r(7), boy: cocuk ? .62 + r(8) * .12 : .94 + r(8) * .12, bas, kiz, ten: sec(TEN, 9), sac: bas === 'ortu' ? sec(ORTU, 10) : sec(yasli ? AK : SAC, 10), ust: sec(UST, 11), alt: sec(ALT, 12), etek: kiz && r(13) < .55, canta: yasli || !cocuk && r(14) < .3 ? sec(CANTA, 15) : 0, g: 0, dur: 0, ara: 0, a: null, yaw: null, by: 0, sel: 0, d: 0 }; });
   }
   update(now, dt, cam, night) {
     const { me, others, q, solid } = this.env, R = [58, 80, 105, 120][q()] || 80, yog = (q() ? 1 : .6) * (1 - night * .55), m = this.m, n = {}, c = v => { let e = this.renk.get(v); if (!e) this.renk.set(v, e = new THREE.Color(v)); return e; }; for (const k in m) n[k] = 0;
     if ((this.secT -= dt) <= 0) { this.secT = .5; this.yakin = this.yol.filter(y => Math.hypot(y.x - cam.x, y.z - cam.z) < R + y.r + 8); for (const y of this.yakin) if (!y.p) this.ac(y); }
-    this.pos.length = 0; const koy = (k, mat, v) => { const i = n[k]++; m[k].setMatrixAt(i, mat); m[k].setColorAt(i, c(v)); }, ek = (k, x, y, z, rx, rz, v) => { this.o.position.set(x, y, z); this.o.rotation.set(rx, 0, rz); this.o.updateMatrix(); koy(k, this.Bm.multiplyMatrices(this.M, this.o.matrix), v); };
+    this.kare = (this.kare || 0) + 1; this.pos.length = 0; const koy = (k, mat, v) => { const i = n[k]++; m[k].setMatrixAt(i, mat); m[k].setColorAt(i, c(v)); }, ek = (k, x, y, z, rx, rz, v) => { this.o.position.set(x, y, z); this.o.rotation.set(rx, 0, rz); this.o.updateMatrix(); koy(k, this.Bm.multiplyMatrices(this.M, this.o.matrix), v); };
     const ben = [me.p.x, me.p.y, me.p.z], yaya = !me.car && !me.ride && !me.bus && !me.fly; this.sozT -= dt;
     for (const y of this.yakin) { const p = y.p, N = p.length - 1; if (N < 4) continue; for (const w of y.k) {
       const hd = w.r < yog ? 1 : 0; if (w.a === null) w.a = hd; w.a += Math.sign(hd - w.a) * Math.min(Math.abs(hd - w.a), dt * 1.5); if (w.a <= .01 || n.govde >= CAP) continue;
@@ -50,15 +50,18 @@ export class Halk {
       const px = ben[0] - w.x, pz = ben[2] - w.z, pu = Math.hypot(px, pz); w.ara -= dt; if (yaya && pu < 3 && Math.abs(ben[1] - w.y) < 2 && w.ara <= 0 && this.sozT <= 0 && !world0(me)) { w.dur = 3.2; w.ara = 45; this.sozT = 4; this.konus(w, night > .6 && h(w.s, now | 0) < .5 ? GECE : SOZ, now); }
       const dur = w.dur > 0; if (dur) { w.dur -= dt; w.g += w.v * dt; } else if (w.g > 0 && !bek) w.g = Math.max(0, w.g - dt * w.v * .35); w.sel += ((dur ? 1 : 0) - w.sel) * Math.min(1, dt * 7);
       const hedef = dur ? Math.atan2(-px, -pz) : yon; w.yaw ??= hedef; w.yaw += Math.atan2(Math.sin(hedef - w.yaw), Math.cos(hedef - w.yaw)) * Math.min(1, dt * 7);
-      this.pos.push([w.x, w.y, w.z, bek]); w.d += dur || bek ? 0 : w.v * dt * (w.g > 0 ? 1.35 : 1); w.yur = (w.yur ?? 1) + ((bek ? 0 : 1) - (w.yur ?? 1)) * Math.min(1, dt * 8); const am = (1 - w.sel) * .55 * w.yur, sn = Math.sin(w.d * 4.4 / w.boy) * am, s = w.boy * w.a;
+      w.gor = this.kare; this.pos.push([w.x, w.y, w.z, bek]); w.d += dur || bek ? 0 : w.v * dt * (w.g > 0 ? 1.35 : 1); w.yur = (w.yur ?? 1) + ((bek ? 0 : 1) - (w.yur ?? 1)) * Math.min(1, dt * 8); const am = (1 - w.sel) * .55 * w.yur, sn = Math.sin(w.d * 4.4 / w.boy) * am, s = w.boy * w.a;
       this.o.position.set(w.x, w.y + Math.abs(Math.cos(w.d * 4.4 / w.boy)) * am * .05, w.z); this.o.rotation.set(0, w.yaw, 0); this.o.scale.setScalar(s); this.o.updateMatrix(); this.M.copy(this.o.matrix); this.o.scale.setScalar(1);
       ek('govde', 0, BACAK, 0, 0, 0, w.ust); if (w.etek) ek('etek', 0, BACAK, 0, 0, 0, w.ust); const bk = Math.sin(now * .7 + w.s) * .06; ek('bas', 0, BACAK + .64, 0, bk, 0, w.ten); if (uz < 45) ek('yuz', 0, BACAK + .64, 0, bk, 0, '#ffffff'); ek(w.bas, 0, BACAK + .64, 0, bk, 0, w.sac);
-      const eS = w.sel * (2.7 + Math.sin(now * 10) * .3); for (const q of [-1, 1]) { ek('bacak', q * .12, BACAK, 0, q * sn, 0, w.alt); const kr = w.canta && q < 0 ? 0 : -q * sn * .9, kz = q > 0 ? eS : -.05; ek('kol', q * .33, BACAK + .6, 0, kr, kz, w.ust); ek('el', q * .33, BACAK + .6, 0, kr, kz, w.ten); } if (w.canta) ek('canta', -.33, BACAK + .6, 0, 0, -.05, w.canta);
+      const eS = w.sel * (2.7 + Math.sin(now * 10) * .3); for (const q of [-1, 1]) { ek('bacak', q * .12, BACAK, 0, q * sn, 0, w.alt); const kr = w.canta && q < 0 ? 0 : -q * sn * .9, kz = q > 0 ? eS : -.05; ek('kol', q * .33, BACAK + .6, 0, kr, kz, w.ust); ek('el', q * .33, BACAK + .6, 0, kr, kz, w.ten); } if (w.canta && !w.yard) ek('canta', -.33, BACAK + .6, 0, 0, -.05, w.canta);
       if (this.kon === w) this.balon.position.set(w.x, w.y + 1.95 * w.boy + .35, w.z);
     } }
     if (this.kon && (this.konT -= dt) <= 0) { this.kon = null; this.balon.visible = false; }
     for (const k in m) { m[k].count = n[k]; m[k].instanceMatrix.needsUpdate = true; m[k].instanceColor.needsUpdate = true; }
   }
+  // baktığın yöndeki en yakın köylü
+  bul(eye, dir, R, sart) { let b = null, bu = R; for (const y of this.yakin) for (const w of y.k || []) { if (!(w.a > .6) || w.yaw === null || w.x === undefined || w.gor !== this.kare) continue; const x = w.x - eye.x, Y = w.y + w.boy * .95 - eye.y, z = w.z - eye.z, L = Math.hypot(x, Y, z); if (L >= bu || L > 1.4 && (x * dir.x + Y * dir.y + z * dir.z) / L < .9 || !sart(w)) continue; b = w; bu = L; } return b; }
+  soyle(w, s, now) { w.dur = 3.2; w.ara = 45; this.sozT = 4; this.konus(w, [s], now); }
   konus(w, l, now) { const s = l[h(w.s, now | 0) * l.length | 0]; let t = this.dok.get(s); if (!t) this.dok.set(s, t = this.env.textTex(s, '#fbf5e8', '#1d2b2a')); this.balon.material.map = t; this.balon.material.needsUpdate = true; this.kon = w; this.konT = 3.4; this.balon.visible = true; }
 }
 const world0 = me => me.sleep || me.lift;
