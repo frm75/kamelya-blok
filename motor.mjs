@@ -1,5 +1,5 @@
 // Sunucu tarafı dünya motoru: kızıltaş, piston, TNT, yerdeki eşyalar, oklar, fırın, iksir kazanı, geçitler, sıvılar.
-import { W, H, HO, ND, B, BLOCKS, KIND, SOLID, OPAQUE, RS, SUP, TAM, askili, D6 } from './public/js/blocks.js';
+import { blokMu, W, H, HO, ND, B, BLOCKS, KIND, SOLID, OPAQUE, RS, SUP, TAM, askili, D6 } from './public/js/blocks.js';
 import { IT, ITEMS, MOBS, SMELT, fuelOf, brew, drops, maxOf, valid, cleanE } from './public/js/items.js';
 import { KOK } from './public/js/blocks.js'; import { Sivi } from './sivi.mjs'; import { Kayiklar } from './kayik.mjs';
 const WW = W * W, idx = (x, y, z) => x + z * W + y * WW, xyz = i => { const y = Math.floor(i / WW), r = i - y * WW; return [r % W, y, Math.floor(r / W)]; };
@@ -129,7 +129,7 @@ export class Motor {
   shoot(k, from, v, o = {}) { return this.add({ k, x: from[0], y: from[1], z: from[2], vx: v[0], vy: v[1], vz: v[2], ...o }); }
   // ---------------- fırın ve iksir kazanı ----------------
   mach(i) { const p = xyz(i), b = this.get(...p), k = b === B.BREW ? 'b' : b === B.FURNACE || b === B.FURN_ON ? 'f' : null; if (!k) return null; return this.st.mach[i] ||= k === 'f' ? { k, s: [null, null, null], b: 0, m: 0, p: 0 } : { k, s: [null, null, null, null], p: 0 }; }
-  fits(m, k, q) { if (m.k === 'f') return k === 0 ? SMELT.has(q.i) : k === 1 ? fuelOf(q.i) > 0 : false; return k < 3 ? !!ITEMS[q.i]?.brew : q.i < 256 || q.i === IT.SUGAR || q.i === IT.BLAZE || q.i === IT.FEATHER || q.i === IT.QUARTZI; }
+  fits(m, k, q) { if (m.k === 'f') return k === 0 ? SMELT.has(q.i) : k === 1 ? fuelOf(q.i) > 0 : false; return k < 3 ? !!ITEMS[q.i]?.brew : blokMu(q.i) || q.i === IT.SUGAR || q.i === IT.BLAZE || q.i === IT.FEATHER || q.i === IT.QUARTZI; }
   mput(i, k, q, pid) { const m = this.mach(i); q = cleanS(q); if (!q) return; const back = r => r && r.n > 0 && this.out({ t: 'give', l: [r] }, pid); if (!m || !(k >= 0 && k < m.s.length) || !this.fits(m, k, q)) return back(q); const o = m.s[k], mx = m.k === 'b' && k < 3 ? 1 : maxOf(q.i); if (o && !same(o, q)) { m.s[k] = null; back(o); } const c = m.s[k], n = Math.min(q.n, mx - (c?.n || 0)); if (n > 0) m.s[k] = { ...q, n: (c?.n || 0) + n }; back({ ...q, n: q.n - Math.max(0, n) }); if (k !== 1) m.w = 1; this.mark(); this.show(i); }
   mtake(i, k, pid) { const m = this.st.mach[i], q = m?.s[k]; if (!q) return; m.s[k] = null; this.mark(); this.out({ t: 'give', l: [q] }, pid); if (m.k === 'f' && k === 2 && m.xp) { this.out({ t: 'xp', n: Math.ceil(m.xp) }, pid); m.xp = 0; } this.show(i); }
   show(i, only) { const m = this.st.mach[i]; if (m) for (const p of this.players()) if (p.mach === i && (!only || only === p.id)) this.out({ t: 'mach', i, k: m.k, s: m.s, b: m.b, m: m.m, p: m.p }, p.id); }

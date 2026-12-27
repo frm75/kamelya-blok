@@ -24,7 +24,7 @@ test('doğa bekçisi: gezince ilerler, durunca durur, ağaç kesince baştan', (
 test('emanet, kayıp eşya: doğru kişiye', () => {
   const o = kur(), E = k => ESNAF.findIndex(e => e.k === k), konus = k => { o.git_(ESNAF[E(k)].p); o.iy.msg(o.p, { t: 'iy', k: 'esnaf', e: E(k) }); };
   const g = o.ver('emanet'); assert.notEqual(g.a, g.b); konus(g.b); assert.equal(g.v, 0); konus(g.a); assert.equal(g.v, 1); konus(g.b); assert.ok(o.tamam('emanet'));
-  o.git_(meta.spawn); const c = o.ver('kayip'); o.sn(1); assert.ok(c.yer); o.iy.msg(o.p, { t: 'iy', k: 'bul' }); assert.equal(c.v, 0, 'uzaktan bulunmaz'); o.git_(c.yer); o.iy.msg(o.p, { t: 'iy', k: 'bul' }); assert.equal(c.v, 1); konus(c.b); assert.ok(o.tamam('kayip'));
+  o.git_(meta.spawn); const c = o.ver('kayip'); o.sn(1); assert.ok(c.yer); o.iy.msg(o.p, { t: 'iy', k: 'bul' }); assert.equal(c.v, 0, 'uzaktan bulunmaz'); o.git_(c.yer); o.iy.msg(o.p, { t: 'iy', k: 'bul' }); assert.equal(c.v, 1); konus(c.b); if (!o.tamam('kayip')) konus(c.b); /* aynı esnafta yeni bir emanet de çıkmışsa önce onu verir */ assert.ok(o.tamam('kayip'));
 });
 test('selam, ikram, torba, geçit, besle, hediye', async () => {
   const o = kur(), m = q => o.iy.msg(o.p, { t: 'iy', ...q }), ara = () => { o.p.iyT = {}; }; o.ver('selam'); for (let i = 0; i < 6; i++) { ara(); m({ k: 'selam', w: 7 }); } assert.ok(!o.tamam('selam')); for (const w of [1, 2, 3]) { ara(); m({ k: 'selam', w }); } assert.ok(o.tamam('selam'));

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { W, H, CS, SH, NC, NS, KT, NK, B, BLOCKS, KIND, SOLID, TEX, HO, NSO, ND, EMIS, LIQ } from './blocks.js';
+import { W, H, CS, SH, NC, NS, KT, NK, B, BLOCKS, KIND, SOLID, TEX, HO, NSO, ND, EMIS, FOSD, LIQ } from './blocks.js';
 import { AKAN, SVI } from './blocks.js'; import { akanGolge } from './su-yuzey.js';
 const PAD = 15, P = CS + 2 * PAD;
 export const U = { uTime: { value: 0 }, uNight: { value: 0 }, uTex: { value: null }, uSky: { value: new THREE.Color() }, uDim: { value: 0 }, uEye: { value: new THREE.Vector2() } };
@@ -23,7 +23,8 @@ reflectedLight.indirectDiffuse*=ao*mix(max(.16,uDim),1.,skl); float bl=vLi.z*vLi
 bool isW=vLay>${wi - .5}&&vLay<${wi + .5}, isC=vLay>${cu - .5}&&vLay<${cu + .5}; if(isW||isC||${kind === 2 ? 'true' : 'false'}){ vec3 V=normalize(vWP-cameraPosition); vec3 nn=vN3==0?vec3(1,0,0):vN3==1?vec3(-1,0,0):vN3==4?vec3(0,0,1):vN3==5?vec3(0,0,-1):vec3(0,1,0); float fr=pow(1.-abs(dot(V,nn)),3.); reflectedLight.indirectDiffuse+=uSky*(.08+fr*.5)*skl*(tx.b>.75&&isW?0.:1.); ${kind === 2 ? 'diffuseColor.a=min(1.,diffuseColor.a+fr*.45);' : ''}
  if((isW||isC)&&vN3!=2&&vN3!=3){ vec3 c=floor(vWP-nn*.5); vec3 rm=floor(vec3(c.x/2.,(c.y)/3.,c.z/2.)); float r=h13(rm+7.); float on=step(isC?.62:.5,r)*uNight; vec2 f=fract(vWP.y)*vec2(1.); totalEmissiveRadiance+=mix(vec3(1.,.66,.3),vec3(.8,.9,1.),step(.86,r))*on*(.35+.4*fract(r*17.))*(tx.r>.8?0.:1.); } }
 if(vLay>${la - .5}&&vLay<${la + .5}) totalEmissiveRadiance+=tx.rgb*(.12+1.5*uNight);
-if(vLay>${EMIS[0] - .5}&&vLay<${EMIS[1] + .5}) totalEmissiveRadiance+=tx.rgb*tx.rgb*(vLay>${EMIS[1] - .5}?.7:1.1);`);
+if(vLay>${EMIS[0] - .5}&&vLay<${EMIS[1] + .5}) totalEmissiveRadiance+=tx.rgb*tx.rgb*(vLay>${EMIS[1] - .5}?.7:1.1);
+if(vLay>${FOSD[0] - .5}&&vLay<${FOSD[1] + .5}){ vec3 fc=tx.rgb; if(vLay>${FOSD[1] - .5}){ vec3 q=floor(vWP*16.)/16.; float hu=fract(uTime*.12+(q.x+q.y+q.z)*.14); fc=mix(vec3(1.),clamp(abs(fract(hu+vec3(1.,2./3.,1./3.))*6.-3.)-1.,0.,1.),.9)*(.55+.45*max(tx.r,max(tx.g,tx.b))); reflectedLight.directDiffuse*=fc; reflectedLight.indirectDiffuse*=fc; } totalEmissiveRadiance+=fc*(.35+.95*max(uNight,1.-skl))*(.93+.07*sin(uTime*2.+vWP.x+vWP.z)); }`);
     if (kind === 2) akanGolge(s, TEX.indexOf('su_ak'));
   };
   m.customProgramCacheKey = () => 'v' + kind; return m;
@@ -48,7 +49,7 @@ export class World {
     for (let q = 0; q < KT * KT; q++) { const c = this.chunks[x0 + q % KT + (z0 + Math.floor(q / KT)) * NC]; c.s = []; c.own = 0; c.top = 0; for (let i = 0; i < NS; i++) { const u = ty[q * NS + i]; if (u === 65535) { c.s.push(new Uint8Array(buf, o, SZ)); o += SZ; c.own |= 1 << i; } else c.s.push(this.uni[u] ||= new Uint8Array(SZ).fill(u)); if (u && i < NSO) c.top = i + 1; } if (c.ed) for (const [j, id] of c.ed) this.koy(c, j, id); c.ver++; }
     this.karo[t] = 2; this.dirty = true;
   }
-  koy(c, j, id) { const i = j >> 14; if (!(c.own >> i & 1)) { c.s[i] = c.s[i].slice(); c.own |= 1 << i; } c.s[i][j & 16383] = id; if (id && i < NSO) c.top = Math.max(c.top, i + 1); }
+  koy(c, j, id) { const i = j >> 14; if (id > 255 && c.s[i].BYTES_PER_ELEMENT < 2) { c.s[i] = Uint16Array.from(c.s[i]); c.own |= 1 << i; } else if (!(c.own >> i & 1)) { c.s[i] = c.s[i].slice(); c.own |= 1 << i; } c.s[i][j & 16383] = id; if (id && i < NSO) c.top = Math.max(c.top, i + 1); }
   yuklu(x, z) { return x >= 0 && z >= 0 && x < W && z < W && !!this.chunks[(x >> 5) + (z >> 5) * NC].s; }
   // her karede: eksik karoları iste
   akit() { if (!this.ist?.length || this.yol >= 3 || performance.now() < this.tekrar) return; const t = this.ist.find(t => !this.karo[t]); if (t === undefined) this.ist = null; else this.getir(t); }
@@ -58,7 +59,7 @@ export class World {
   raw(x, y, z, id) { const c = this.chunks[(x >> 5) + (z >> 5) * NC], j = (x & 31) + ((z & 31) + y * CS) * CS; (c.ed ||= new Map()).set(j, id); if (c.s) this.koy(c, j, id); return c; }
   set(x, y, z, id) { if (x < 0 || z < 0 || x >= W || z >= W || y < 1 || y >= H) return; if (!this.yuklu(x, z)) { this.raw(x, y, z, id); return; } const old = this.get(x, y, z); if (old === id) return; this.raw(x, y, z, id); if ((y >= HO) !== !!this.dim) return; const far = BLOCKS[old].light || BLOCKS[id].light || (KIND[old] === 1) !== (KIND[id] === 1) ? 14 : 1; const seen = new Set(); for (const dz of [0, -far, far]) for (const dx of [0, -far, far]) { const X = x + dx, Z = z + dz; if (X < 0 || Z < 0 || X >= W || Z >= W) continue; const k = (X >> 5) + (Z >> 5) * NC; if (seen.has(k)) continue; seen.add(k); const c = this.chunks[k]; c.ver++; const nx = Math.min(Math.abs((x >> 5) - c.cx) ? (x & 31) < 16 ? (x & 31) + 1 : 32 - (x & 31) : 0, 32); const near = Math.max(nx, (z >> 5) !== c.cz ? ((z & 31) < 16 ? (z & 31) + 1 : 32 - (z & 31)) : 0); c.urgent = near <= 1 ? 2 : 1; } this.dirty = true; }
   region(c) {
-    let t = 0; const s0 = this.dim ? NSO : 0; if (this.dim) t = NS - NSO; else for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) { const q = this.nb(c, dx, dz); if (q) t = Math.max(t, q.top); } const yh = t * SH + 1, v = new Uint8Array(P * P * yh);
+    let t = 0; const s0 = this.dim ? NSO : 0; if (this.dim) t = NS - NSO; else for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) { const q = this.nb(c, dx, dz); if (q) t = Math.max(t, q.top); } const yh = t * SH + 1, v = new Uint16Array(P * P * yh);
     for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) { const q = this.nb(c, dx, dz); if (!q?.s) continue; const x0 = dx < 0 ? CS - PAD : 0, x1 = dx > 0 ? PAD : CS, z0 = dz < 0 ? CS - PAD : 0, z1 = dz > 0 ? PAD : CS, ox = PAD + dx * CS, oz = PAD + dz * CS; for (let s = 0; s < (this.dim ? t : q.top); s++) { const a = q.s[s0 + s]; if (a === this.uni[0]) continue; for (let y = 0; y < SH; y++) for (let z = z0; z < z1; z++) { const f = (z + y * CS) * CS; v.set(a.subarray(f + x0, f + x1), ox + x0 + (oz + z + (s * SH + y) * P) * P); } } } return { v, yh };
   }
   setDim(d) { if (d === this.dim) return; this.dim = d; U.uDim.value = d ? .5 : 0; for (const c of this.chunks) { if (c.m) this.drop(c); c.ver++; c.sent = 0; c.urgent = 0; } this.key = null; this.order = []; this.dirty = true; }

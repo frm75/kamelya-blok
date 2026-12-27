@@ -183,19 +183,25 @@ bahce('COP', 'Çöp kutusu', 'cop', { kind: 5, boxes: [[3, 0, 3, 13, 13, 13], [2
 bahce('KONI', 'Trafik konisi', 'koni', { kind: 5, boxes: [[2, 0, 2, 14, 1, 14], [5, 1, 5, 11, 6, 11], [6, 6, 6, 10, 11, 10], [7, 11, 7, 9, 15, 9]], hard: .3, snd: 'grass' });
 bahce('LALE', 'Lale', 'lale', { kind: 4, solid: false, snd: 'grass', hard: .2, sway: 1 }); bahce('AYCICEK', 'Ayçiçeği', 'aycicek', { kind: 4, solid: false, snd: 'grass', hard: .2, sway: 1 });
 for (const k of ['ISK', 'YTAHTA']) for (let q = 0; q < 4; q++) Object.assign(BLOCKS[B[k + q]], { asil: k + '0', don: q ? 0 : 1, yuzde: k === 'YTAHTA' });
-if (BLOCKS.length > 256 || TEX.length > 256) throw new Error('Blok ya da doku sayısı 256 sınırını aştı');
+if (BLOCKS.length > 256) throw new Error('Haritadaki blok sayısı 256 sınırını aştı');
+// ---- EK ve sonrası: 256 sınırına takılmayan yeni bloklar. 256-511 arası eşyalarındır (items.js), o aralık BLOCKS'ta boştur (undefined).
+// Harita dosyaları tek bayttır, bu yüzden bu bloklar haritada değil yalnız oyuncuların koyduklarında bulunur. ----
+export const EK = 512, blokMu = id => id > 0 && id < 256 || id >= EK; BLOCKS.length = EK;
+export const FOSFOR = [['K', 'Kırmızı', '#ff2a2a'], ['T', 'Turuncu', '#ff8a14'], ['S', 'Sarı', '#ffe81e'], ['Y', 'Yeşil', '#3dff3a'], ['C', 'Turkuaz', '#1ef5e6'], ['M', 'Mavi', '#2f7bff'], ['E', 'Mor', '#a63dff'], ['P', 'Pembe', '#ff3fae'], ['B', 'Beyaz', '#f4fbff'], ['G', 'Gökkuşağı', '#ffffff']];
+for (const [k, n] of FOSFOR) add('FOS_' + k, (k === 'G' ? n + ' ' : n + ' fosforlu ') + 'küp', 'fos_' + k.toLowerCase(), { light: 13, cat: 'Işıklı', snd: 'glass', hard: .4, fos: 1 }); // dokuları art arda durmalı
+if (TEX.length > 256) throw new Error('Doku sayısı 256 sınırını aştı');
 
-export const EMIS = [tex('lava'), tex('magma')];
+export const EMIS = [tex('lava'), tex('magma')], FOSD = [tex('fos_k'), tex('fos_g')];
 // Hızlı tablolar
-export const KIND = Uint8Array.from(BLOCKS, b => b.kind);
-export const SOLID = Uint8Array.from(BLOCKS, b => +b.solid);
-export const OPAQUE = Uint8Array.from(BLOCKS, b => +(b.kind === 1));
-export const LIGHT = Uint8Array.from(BLOCKS, b => b.light);
+export const KIND = Uint8Array.from(BLOCKS, b => b ? b.kind : 0);
+export const SOLID = Uint8Array.from(BLOCKS, b => +!!b?.solid);
+export const OPAQUE = Uint8Array.from(BLOCKS, b => +(b?.kind === 1));
+export const LIGHT = Uint8Array.from(BLOCKS, b => b ? b.light : 0);
 // Yüz yüz doku tablosu ve kablonun bağlandığı bloklar
-export const TX = new Uint8Array(BLOCKS.length * 6); for (const b of BLOCKS) for (let d = 0; d < 6; d++) TX[b.id * 6 + d] = b.f6 ? b.f6[d] : b.tex[d === 2 ? 0 : d === 3 ? 2 : 1];
+export const TX = new Uint8Array(BLOCKS.length * 6); for (const b of BLOCKS) if (b) for (let d = 0; d < 6; d++) TX[b.id * 6 + d] = b.f6 ? b.f6[d] : b.tex[d === 2 ? 0 : d === 3 ? 2 : 1];
 // SUP 1: altında, 2: yanındaki duvarda dayanak ister. TAM: yanına meşale takılabilen dolu blok
-export const TAM = Uint8Array.from(BLOCKS, b => +(b.solid && b.kind > 0 && b.kind < 4));
+export const TAM = Uint8Array.from(BLOCKS, b => +!!(b?.solid && b.kind > 0 && b.kind < 4));
 export const askili = (get, x, y, z) => DUVY.flatMap(([a, c], k) => get(x + a, y, z + c) === B.MES0 + k ? [[x + a, y, z + c]] : []);
-export const RS = Uint8Array.from(BLOCKS, b => +!!(b.rs || b.door)), SUP = Uint8Array.from(BLOCKS, b => b.duvar ? 2 : +!!(b.sup || b.kind === 4 && b.key !== 'LADDER' || b.key === 'TORCH')), LIQ = Uint8Array.from(BLOCKS, b => +!!b.liquid);
+export const RS = Uint8Array.from(BLOCKS, b => +!!(b?.rs || b?.door)), SUP = Uint8Array.from(BLOCKS, b => !b ? 0 : b.duvar ? 2 : +!!(b.sup || b.kind === 4 && b.key !== 'LADDER' || b.key === 'TORCH')), LIQ = Uint8Array.from(BLOCKS, b => +!!b?.liquid);
 // sıvı tabloları: SVI 1 su 2 lav, LVL kaynaktan uzaklık (0 kaynak, 8 düşen), AKAN akan hücre mi, KOK akanın kaynağı (diğerlerinde kendisi)
-export const SVI = Uint8Array.from(BLOCKS, b => b.svi || (b.key === 'WATER' ? 1 : b.key === 'LAVA' ? 2 : 0)), LVL = Uint8Array.from(BLOCKS, b => b.sev || 0), AKAN = Uint8Array.from(BLOCKS, b => +!!b.sev), KOK = Uint8Array.from(BLOCKS, b => b.kok ? B[b.kok] : b.id);
+export const SVI = Uint8Array.from(BLOCKS, b => !b ? 0 : b.svi || (b.key === 'WATER' ? 1 : b.key === 'LAVA' ? 2 : 0)), LVL = Uint8Array.from(BLOCKS, b => b?.sev || 0), AKAN = Uint8Array.from(BLOCKS, b => +!!b?.sev), KOK = Uint16Array.from(BLOCKS, b => !b ? 0 : b.kok ? B[b.kok] : b.id);

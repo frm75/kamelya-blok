@@ -1,0 +1,5 @@
+// node --test test/blok.test.mjs
+import test from 'node:test'; import assert from 'node:assert/strict';
+import { B, BLOCKS, EK, FOSFOR, KIND, LIGHT, SOLID, TX, TEX, blokMu } from '../public/js/blocks.js'; import { ITEMS, RECIPES, nameOf, maxOf, valid, drops } from '../public/js/items.js';
+test('blok ve eşya kimlikleri çakışmaz', () => { for (const k in ITEMS) assert.ok(+k >= 256 && +k < EK && !BLOCKS[k] && !blokMu(+k)); for (let i = 0; i < BLOCKS.length; i++) if (BLOCKS[i]) assert.equal(BLOCKS[i].id, i); assert.ok(!valid(EK + 500) && !valid(500)); });
+test('fosforlu küpler: ışık verir, sağlamdır, kırınca geri gelir, üretilebilir', () => { for (const [k] of FOSFOR) { const id = B['FOS_' + k]; assert.ok(id >= EK && valid(id) && nameOf(id) && maxOf(id) === 64); assert.equal(KIND[id], 1); assert.equal(SOLID[id], 1); assert.ok(LIGHT[id] > 10); assert.equal(TEX[TX[id * 6]], 'fos_' + k.toLowerCase()); assert.deepEqual(drops(id, 0), [[id, 1]]); assert.ok(RECIPES.some(r => r.out === id)); } for (const r of RECIPES) assert.ok(valid(r.out) && r.in.every(([i]) => valid(i))); });

@@ -1,5 +1,5 @@
 // Eşyalar, tarifler, düşen parçalar (istemci + sunucu ortak)
-import { B, BLOCKS, TEX } from './blocks.js';
+import { blokMu, B, BLOCKS, TEX } from './blocks.js';
 export const IT = {}, ITEMS = {}; let nid = 256;
 const it = (key, name, o = {}) => { IT[key] = nid; ITEMS[nid] = { id: nid++, key, name, max: 64, ...o }; };
 it('STICK', 'Çubuk'); it('COAL', 'Kömür'); it('RAW_IRON', 'Ham demir'); it('IRON', 'Demir külçe'); it('RAW_GOLD', 'Ham altın'); it('GOLDI', 'Altın külçe'); it('GEM', 'Elmas'); it('APPLE', 'Elma', { food: 4 }); it('WHEATI', 'Buğday'); it('SEEDS', 'Tohum'); it('BREAD', 'Ekmek', { food: 6 }); it('SIMIT', 'Simit', { food: 7 }); it('MEAT', 'Çiğ et', { food: 2 }); it('KOFTE', 'Köfte', { food: 9 }); it('EGG', 'Yumurta', { food: 2 });
@@ -27,7 +27,7 @@ export const BREWS = [['WART0', 'WBOTTLE', 'PBASE'], [IT.SUGAR, 'PBASE', 'P_HIZ'
 export function brew(ing, q) { if (!q) return null; const r = BREWS.find(r => r[0] === ing && r[1] === q.i); if (r) return { i: r[2], n: 1 }; const p = ITEMS[q.i]?.pot; if (p && !q.e && ing === B.DUST0 && p[1]) return { ...q, e: { uz: 1 } }; if (p && !q.e && ing === B.GLOW && !['ates', 'gece', 'gizli'].includes(p[0])) return { ...q, e: { gu: 1 } }; return null; }
 export const potSpec = q => { const [f, t] = ITEMS[q.i].pot; return [f, Math.round(t * (q.e?.uz ? 2.5 : q.e?.gu ? .5 : 1)), q.e?.gu ? 2 : 1]; };
 export const fullName = q => q ? nameOf(q.i) + (q.e?.uz ? ' (uzun)' : q.e?.gu ? ' II' : '') : '';
-export const nameOf = id => !id ? '' : (id < 256 ? BLOCKS[id]?.name : ITEMS[id]?.name) || ''; export const maxOf = id => id < 256 ? 64 : ITEMS[id]?.max || 64; export const valid = id => Number.isInteger(id) && (id > 0 && id < 256 ? !!BLOCKS[id] && BLOCKS[id].key !== 'BARRIER' : !!ITEMS[id]);
+export const nameOf = id => !id ? '' : (blokMu(id) ? BLOCKS[id]?.name : ITEMS[id]?.name) || ''; export const maxOf = id => blokMu(id) ? 64 : ITEMS[id]?.max || 64; export const valid = id => Number.isInteger(id) && (blokMu(id) ? !!BLOCKS[id] && BLOCKS[id].key !== 'BARRIER' : !!ITEMS[id]);
 it('KAYIK', 'Kayık', { max: 1 }); it('OLTA', 'Olta', { max: 1, dur: 64 }); it('BALIK', 'Çiğ balık', { food: 2 }); it('PISBALIK', 'Pişmiş balık', { food: 8 });
 const R = (out, n, inp, at) => ({ out, n, in: Object.entries(inp).map(([k, v]) => [+k, v]), at }); const { STICK, COAL, IRON, GOLDI, GEM, WHEATI, SEEDS } = IT; void SEEDS;
 export const RECIPES = [R(B.PLANKS, 4, { [B.LOG]: 1 }), R(STICK, 4, { [B.PLANKS]: 2 }), R(B.TABLE, 1, { [B.PLANKS]: 4 }), R(B.TORCH, 4, { [COAL]: 1, [STICK]: 1 }),
@@ -38,6 +38,8 @@ R(IT.NBRICKI, 1, { [B.NRACK]: 1 }, 'f'), R(IT.QUARTZI, 1, { [B.QUARTZ_ORE]: 1 },
 ...ARMT.flatMap(([, , , , m], t) => [5, 8, 7, 4].map((n, k) => R(IT[`ARM${t}${k}`], 1, { [IT[m]]: n }, 't'))),
 R(B.LEVER0, 1, { [STICK]: 1, [B.COBBLE]: 1 }), R(B.BTN0, 1, { [B.COBBLE]: 1 }), R(B.PLATE0, 1, { [B.PLANKS]: 2 }), R(B.RT1, 1, { [STICK]: 1, [B.DUST0]: 1 }), R(B.REP00, 1, { [B.COBBLE]: 3, [B.RT1]: 2, [B.DUST0]: 1 }, 't'), R(B.RLAMP0, 1, { [B.GLOW]: 1, [B.DUST0]: 4 }, 't'), R(B.RLAMP0, 1, { [B.LAMP]: 1, [B.DUST0]: 4 }, 't'), R(B.NOTE, 1, { [B.PLANKS]: 8, [B.DUST0]: 1 }, 't'), R(B.PI02, 1, { [B.PLANKS]: 3, [B.COBBLE]: 4, [IRON]: 1, [B.DUST0]: 1 }, 't'), R(B.SP02, 1, { [B.PI02]: 1, [IT.EGG]: 1 }, 't'), R(B.RBLOCK, 1, { [B.DUST0]: 9 }, 't'), R(B.DUST0, 9, { [B.RBLOCK]: 1 }),
 R(B.ENCH, 1, { [B.OBSIDIAN]: 4, [GEM]: 2, [B.BOOKS]: 1 }, 't'), R(B.BREW, 1, { [IT.ROD]: 1, [B.COBBLE]: 3 }, 't'), R(B.NBRICK, 1, { [IT.NBRICKI]: 4 }, 't'), R(B.QUARTZ, 1, { [IT.QUARTZI]: 4 }, 't'),
+// fosforlu küpler: önce beyaz yapılır, sonra boyanır; turuncu ve turkuaz iki rengin karışımıdır
+R(B.FOS_B, 4, { [B.GLASS]: 4, [B.TORCH]: 1 }, 't'), ...[['K', B.FLOWER_R], ['S', B.FLOWER_Y], ['E', B.FLOWER_P], ['Y', B.SAPLING], ['M', IT.LAPIS], ['P', B.BLOSSOM]].map(([k, b]) => R(B['FOS_' + k], 4, { [B.FOS_B]: 4, [b]: 1 }, 't')), R(B.FOS_T, 2, { [B.FOS_K]: 1, [B.FOS_S]: 1 }, 't'), R(B.FOS_C, 2, { [B.FOS_M]: 1, [B.FOS_Y]: 1 }, 't'), R(B.FOS_G, 4, { [B.FOS_K]: 1, [B.FOS_S]: 1, [B.FOS_Y]: 1, [B.FOS_M]: 1 }, 't'),
 R(IT.KAYIK, 1, { [B.PLANKS]: 5 }, 't'), R(IT.OLTA, 1, { [STICK]: 3, [IT.STRING]: 2 }, 't'), R(IT.PISBALIK, 1, { [IT.BALIK]: 1 }, 'f')];
 export const SMELT = new Map(RECIPES.filter(r => r.at === 'f').map(r => [r.in[0][0], r.out]));
 export const FUEL = [[COAL, 8], [B.LOG, 2], [B.PLANKS, 2], [STICK, 1], [IT.LBUCKET, 100], [IT.ROD, 12]], fuelOf = i => FUEL.find(f => f[0] === i)?.[1] || 0;
