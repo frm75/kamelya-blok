@@ -82,3 +82,7 @@ body.t #held{bottom:126px}@media(max-width:900px){body.t #quest{max-width:225px}
 /* dürbün: iki yuvarlak mercek, dışı koyu */
 #durbun { position: fixed; inset: 0; pointer-events: none; z-index: 1; background: #0b0d10; -webkit-mask: radial-gradient(circle 42vmin at calc(50% - 26vmin) 50%, transparent 97%, #000) , radial-gradient(circle 42vmin at calc(50% + 26vmin) 50%, transparent 97%, #000); mask: radial-gradient(circle 42vmin at calc(50% - 26vmin) 50%, transparent 97%, #000), radial-gradient(circle 42vmin at calc(50% + 26vmin) 50%, transparent 97%, #000); -webkit-mask-composite: source-in; mask-composite: intersect; }
 #durbun[hidden] { display: none; }
+
+/* yan el: çubuktan ayrı kutu; çantada bölümler */
+#bar .yan{position:absolute;right:calc(100% + 12px);top:5px;background:var(--glass);box-shadow:0 0 0 5px var(--glass)}
+#slots h3{grid-column:1/-1;margin:8px 0 0;font-size:15px;color:var(--gold)}#slots h3:first-child{margin-top:0}#slots p{grid-column:2/-1;align-self:center;margin:0 0 0 8px;font-size:14px}

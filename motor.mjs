@@ -17,7 +17,7 @@ export class Motor {
   dump() { return [...this.ents.values()].filter(e => e.k === 'i').map(e => [e.q, ...[e.x, e.y, e.z, e.t].map(v => Math.round(v * 100) / 100)]); }
   restore(l) { if (Array.isArray(l)) for (const r of l.slice(0, 500)) { const q = Array.isArray(r) && r.slice(1, 5).every(Number.isFinite) && r.length > 4 && cleanS(r[0]); if (q) this.add({ k: 'i', q, x: r[1], y: r[2], z: r[3], vx: 0, vy: 0, vz: 0, w: .6 }).t = Math.max(0, r[4]); } }
   // çantasında yer yoksa eşya yerde kalır (yoksa 3 saniyede bir alınıp geri düşerdi)
-  room(p, q) { const inv = this.st.players?.[p.name]?.inv; return !Array.isArray(inv) || inv.length < 36 || inv.some(o => !o || o.i === q.i && !o.e && !q.e && o.n < maxOf(q.i)); }
+  room(p, q) { const inv = this.st.players?.[p.name]?.inv; return !Array.isArray(inv) || inv.length < 36 || inv.some((o, k) => !o ? k < 36 : o.i === q.i && !o.e && !q.e && o.n < maxOf(q.i)); }
   // değişiklikleri uygula ve herkese duyur (q: sessiz)
   put(l, extra) { l = l.filter(e => e[0] >= 0 && e[2] >= 0 && e[0] < W && e[2] < W && e[1] > 0 && e[1] < H); if (!l.length) return; const o = l.map(([x, y, z, id]) => { const old = this.get(x, y, z); this.st.edits[idx(x, y, z)] = id; return old; }); this.mark(); this.out({ t: 'b', l, by: 0, q: 1, ...extra }); l.forEach(([x, y, z, id], k) => this.touch(x, y, z, o[k], id)); }
   // patlama ya da aynı anda kırma kapının/yatağın bir yarısını bıraktıysa öbür yarısını da kaldır (eşi duran komşuya dokunmaz)
