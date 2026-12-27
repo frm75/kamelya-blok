@@ -17,7 +17,7 @@ export class Sim {
   spawnBad(p) {
     const a = Math.random() * 6.28, nether = p.s[1] >= HO, r = (nether ? 12 : 18) + Math.random() * 16, x = p.s[0] + Math.cos(a) * r, z = p.s[2] + Math.sin(a) * r; if (x < 4 || z < 4 || x > W - 4 || z > W - 4) return;
     if (nether) { if (x < ND.x0 + 3 || z < ND.z0 + 3 || x > ND.x1 - 3 || z > ND.z1 - 3) return; for (const o of [0, 4, -4, 8, -8]) { const y = this.stand(x, p.s[1] + o, z); if (y === null || y < HO + 2) continue; const f = this.fort, by = f && Math.hypot(x - f[0], z - f[2]) < 50, k = Math.random() < (by ? .6 : .12) ? 'alevli' : by && Math.random() < .3 ? 'iskelet' : 'altd'; return this.spawn(k, x, y, z); } return; }
-    const y = this.top(x, z); if (y && Math.abs(y - p.s[1]) < 9 && [B.GRASS, B.DIRT, B.PAVE, B.PAVE_RED, B.ASPHALT, B.SAND, B.CONCRETE].includes(this.get(x, y - 1, z))) this.spawn(Math.random() < .5 ? 'zombie' : Math.random() < .5 ? 'iskelet' : 'fitil', x, y, z);
+    const y = this.top(x, z); if (y && Math.abs(y - p.s[1]) < 9 && [B.GRASS, B.DIRT, B.PAVE, B.PAVE_RED, B.ASPHALT, B.SAND, B.CONCRETE].includes(this.get(x, y - 1, z))) this.spawn(Math.random() < .67 ? 'zombie' : 'iskelet', x, y, z); // patlayan Fitilli doğmaz: çocuklar istemedi
   }
   tick(dt, players, phase, mon, motor) { // players: [{id,s,surv,name}]
     const out = motor.out, night = isNight(phase), P = players.filter(p => p.s), dim = y => y >= HO ? 1 : 0, bad = [0, 0], surv = P.filter(p => p.surv && !(p.s[5] & 128)), ns = [0, 0];
