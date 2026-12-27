@@ -1,0 +1,36 @@
+// Trafik ışıkları: her ışık yalnız ortak sunucu saatinden hesaplanır, herkes aynı anda aynı rengi görür.
+// Bir tur CEVRIM saniye; kavşağın iki yönü (grup 0 ve 1) sırayla geçer. Kavşakları tools/kavsak.mjs üretir -> map/kavsak.gz
+import * as THREE from 'three'; import { geo } from './entities.js';
+export const CEVRIM = 32; const YARI = CEVRIM / 2, YESIL = 12, SARI = 2.5, IVME = 2.6, mod = (a, b) => (a % b + b) % b;
+export function makeKavsak(veri) {
+  const K = veri?.k || [], G = (veri?.g || []).map(([x, y, z, ux, uz, sol, sag, j, gr, gelis]) => ({ x, y, z, ux, uz, sol, sag, j, gr, gelis })), D = veri?.d || [], kare = new Map(), kk = (x, z) => (x >> 4) * 4096 + (z >> 4); for (const g of G) for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) { const k = ((g.x >> 4) + a) * 4096 + (g.z >> 4) + b; if (!kare.has(k)) kare.set(k, []); kare.get(k).push(g); }
+  const an = (j, gr, t) => mod(t + K[j][2] - gr * YARI, CEVRIM); // bu yönün yeşili yanalı kaç saniye oldu
+  const isik = (j, gr, t) => { const s = an(j, gr, t); return s < YESIL ? 0 : s < YESIL + SARI ? 1 : s > CEVRIM - 1.5 ? 3 : 2; }; // 0 yeşil, 1 sarı, 2 kırmızı, 3 kırmızı + sarı
+  const yesile = (j, gr, t) => { const s = an(j, gr, t); return s < YESIL ? 0 : CEVRIM - s; };
+  const yaya = (j, gr, t) => { const s = an(j, gr, t); return s > YESIL + SARI + .5 && s < CEVRIM - 9 ? 1 : s >= CEVRIM - 9 && s < CEVRIM - 1 ? 2 : 0; }; // 1 geç, 2 yanıp söner (yeni başlama), 0 bekle
+  const uzerinde = (x, z) => { const l = kare.get(kk(x, z)); if (l) for (const g of l) { const a = x - g.x, b = z - g.z, o = a * g.uz - b * g.ux; if (Math.abs(a * g.ux + b * g.uz) < 1.9 && o > -g.sol - .2 && o < g.sag + .2) return g; } return null; };
+  // çizginin ışıkta duracağı yerler: [{ i: nokta sırası (kesirli), j, gr }]; geri: araç merkezinin geçit ortasına uzaklığı, adim: noktaların arası (m)
+  const durak = (p, geri, adim, kapali) => { const out = []; for (let i = 0; i < p.length - (kapali ? 0 : 1); i++) { const a = p[i], b = p[(i + 1) % p.length], l = kare.get(kk(a[0], a[2])); if (l) for (const g of l) { if (g.j < 0 || !g.gelis || Math.abs(a[1] - g.y) > 4) continue; const s0 = (a[0] - g.x) * g.ux + (a[2] - g.z) * g.uz, s1 = (b[0] - g.x) * g.ux + (b[2] - g.z) * g.uz; if (s0 <= 0 || s1 > 0 || s0 - s1 < Math.hypot(b[0] - a[0], b[2] - a[2]) * .5) continue; const f = s0 / (s0 - s1), x = a[0] + (b[0] - a[0]) * f - g.x, z = a[2] + (b[2] - a[2]) * f - g.z, o = x * g.uz - z * g.ux; if (o > -g.sol - 1 && o < g.sag + 1.5) out.push({ i: i + f - geri / adim, j: g.j, gr: g.gr }); } } return out.sort((a, b) => a.i - b.i).filter((q, i, l) => !i || (q.i - l[i - 1].i) * adim > 6); };
+  // araç yolunun zaman çizelgesi: kırmızıya denk gelen ışıkta yavaşlar, yeşili bekler. Süre ışık turunun katıdır; bu yüzden her tur aynı ışıklarda durur
+  const cizelge = (len, v, L, faz) => { const S = []; let d0 = 0, u0 = v, t0 = 0; const ekle = (T, u, a, h, bek) => { if (T > 1e-6 || bek) { S.push({ t: t0, T, d: d0, u, a, h, bek }); t0 += T; if (!bek) d0 += u * T + a * T * T / 2; } };
+    const var_ = d => { const D = d - d0; if (u0 >= v) return t0 + D / v; const b = v * v / 2 / IVME; return D < b ? t0 + Math.sqrt(2 * D / IVME) : t0 + v / IVME + (D - b) / v; };
+    const git = (d, dur) => { const D = d - d0, vp = dur ? Math.min(v, Math.sqrt((2 * IVME * D + u0 * u0) / 2)) : u0 >= v ? v : Math.min(v, Math.sqrt(2 * IVME * D)), h = dur ? d : -1; let b = dur ? vp * vp / 2 / IVME : 0, a = (vp * vp - u0 * u0) / 2 / IVME; if (a > 0) ekle((vp - u0) / IVME, u0, IVME, h); ekle(Math.max(0, D - b - Math.max(0, a)) / vp, vp, 0, h); if (dur) ekle(vp / IVME, vp, -IVME, h); d0 = d; u0 = dur ? 0 : vp; };
+    for (const q of L) { if (q.d < v * v / 2 / IVME + 4 && !S.length || q.d - d0 < 3) continue; if (isik(q.j, q.gr, faz + var_(q.d)) < 2) continue; git(q.d, true); ekle(yesile(q.j, q.gr, faz + t0) + .2, 0, 0, q.d, q); }
+    git(len, false); return { S, P: Math.ceil(t0 / CEVRIM) * CEVRIM, son: t0 }; };
+  const konum = (z, t, len) => { if (t >= z.son) return { d: len, v: 0, h: -1 }; const S = z.S; let l = 0, r = S.length; while (l < r - 1) { const m = l + r >> 1; if (S[m].t <= t) l = m; else r = m; } const s = S[l], u = t - s.t; return s.bek ? { d: s.d, v: 0, h: s.h, bek: s.bek, kal: s.T - u } : { d: s.d + s.u * u + s.a * u * u / 2, v: s.u + s.a * u, h: s.h }; };
+  // ---- görünüş: direğin tepesindeki ışık kutusu, yanda yayalar için küçük kutu ----
+  function kur(scene, get, POLE) {
+    const CAP = 220, KU = '#1b1f24', lam = new THREE.MeshLambertMaterial({ vertexColors: true }), parlak = new THREE.MeshBasicMaterial({ vertexColors: true }), M = (l, m, n) => { const o = new THREE.InstancedMesh(geo(l), m, n); o.count = 0; o.frustumCulled = false; scene.add(o); return o; };
+    // kutu yerel -z yönüne bakar (gelen sürücüye)
+    const kutu = M([[.74, 1.96, .4, 0, 1, 0, KU], [.9, 2.12, .06, 0, 1, .2, '#f1f1ec'], ...[.4, 1, 1.6].map(y => [.56, .07, .3, 0, y + .27, -.32, KU]), [.2, .1, .2, 0, -.03, 0, '#7d848a']], lam, CAP), yk = M([[.5, .92, .3, 0, 0, 0, KU], [.4, .1, .1, 0, -.1, .2, '#7d848a']], lam, CAP); kutu.castShadow = true;
+    const lamba = M([[.44, .44, .06, 0, 0, 0, '#fff']], parlak, CAP * 3), adam = M([[.1, .1, .05, 0, .13, 0, '#fff'], [.16, .14, .05, 0, .01, 0, '#fff'], [.06, .13, .05, -.05, -.12, 0, '#fff'], [.06, .13, .05, .05, -.12, 0, '#fff']], parlak, CAP * 2); for (const o of [lamba, adam]) o.setColorAt(0, new THREE.Color());
+    const RE = [['#ff2418', '#3a1210'], ['#ffb300', '#3a2c0c'], ['#18e45a', '#0d3018']].map(l => l.map(c => new THREE.Color(c))), o = new THREE.Object3D(), r = new THREE.Color(), up = new THREE.Vector3(0, 1, 0), v = new THREE.Vector3(); let yakin = [], sT = 0; void up;
+    return (now, dt, cam, gece) => { if ((sT -= dt) <= 0) { sT = .4; yakin = D.map(d => [Math.hypot(d[0] - cam.x, d[2] - cam.z), d]).filter(a => a[0] < 190).sort((a, b) => a[0] - b[0]).slice(0, CAP).map(a => a[1]).filter(d => get(d[0], d[1] + 2, d[2]) === POLE); }
+      const g = 1.1 + gece * .9; let n = 0, m = 0, l = 0, a = 0; for (const [x, y, z, ux, uz, j, gr, arac, sag] of yakin) { const X = x + .5, Z = z + .5, yaw = Math.atan2(-ux, -uz), koy = (im, i, dx, dy, dz) => { v.set(dx, dy, dz).applyEuler(o.rotation); o.position.set(X + v.x, y + v.y, Z + v.z); o.updateMatrix(); im.setMatrixAt(i, o.matrix); };
+        if (arac) { o.rotation.set(0, yaw, 0); koy(kutu, n++, 0, 3, 0); const s = isik(j, gr, now), yan = [s === 2 || s === 3, s === 1 || s === 3, s === 0]; for (let k = 0; k < 3; k++) { koy(lamba, l, 0, 3 + 1.6 - k * .6, -.21); r.copy(RE[k][yan[k] ? 0 : 1]); if (yan[k]) r.multiplyScalar(g); lamba.setColorAt(l++, r); } }
+        // yaya kutusu karşı kaldırıma bakar
+        const yy = Math.atan2(sag ? uz : -uz, sag ? -ux : ux), w = yaya(j, gr, now); o.rotation.set(0, yy, 0); koy(yk, m++, 0, 2.1, -.27); for (const k of [0, 1]) { const on = k ? w === 1 || w === 2 && now % 1 < .5 : !w; koy(adam, a, 0, 2.32 - k * .44, -.44); r.copy(RE[k * 2][on ? 0 : 1]); if (on) r.multiplyScalar(g); adam.setColorAt(a++, r); } }
+      kutu.count = n; yk.count = m; lamba.count = l; adam.count = a; for (const q of [kutu, yk, lamba, adam]) q.instanceMatrix.needsUpdate = true; lamba.instanceColor.needsUpdate = adam.instanceColor.needsUpdate = true; };
+  }
+  return { K, G, D, isik, yesile, yaya, uzerinde, durak, cizelge, konum, kur };
+}

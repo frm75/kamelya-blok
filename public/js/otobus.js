@@ -1,31 +1,36 @@
 // Belediye otobüsleri: konumları yalnız ortak sunucu saatinden hesaplanır, bu yüzden herkes aynı otobüsü aynı yerde görür.
 // Her durakta BEKLE saniye durur, kapılarını açar; binen oyuncu inmek isteyince sıradaki durakta iner.
-import * as THREE from 'three'; import { geo } from './entities.js';
-const BEKLE = 10, VMAX = 9.5, IVME = 1.15, ARA = 70, TABAN = .55, BOY = 3; // BOY: merkezden dingile (m)
+import * as THREE from 'three'; import { geo } from './entities.js'; import { CEVRIM } from './trafik.js';
+const BEKLE = 10, VMAX = 9.5, IVME = 1.15, TABAN = .55, BOY = 3; // BOY: merkezden dingile (m)
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 // koltuklar [x, z]; ilk 10'u oyunculara, kalanında yolcular oturur
 const KOLTUK = [[.9, -1.6], [-.9, -1], [.9, -.7], [-.9, -1.9], [-.9, -.1], [-.9, .8], [-.9, 1.7], [.9, 2.8], [-.9, 2.6], [.9, 3.7], [-.9, 3.5], [-.35, 4.35], [.35, 4.35], [-.35, -1.9], [-.35, .8], [.4, 3.7]], OYUNCU = 10;
-export function tarife(h) { // çizgi -> zaman çizelgesi: ta[i] i. noktaya varış, td[i] oradan kalkış
+export function tarife(h, kav) { // çizgi -> zaman çizelgesi: ta[i] i. noktaya varış, td[i] oradan kalkış
   const p = h.p, n = p.length, ds = p.map((a, i) => { const b = p[(i + 1) % n]; return Math.max(.01, Math.hypot(b[0] - a[0], b[2] - a[2])); }), sd = new Float64Array(n + 1); for (let i = 0; i < n; i++) sd[i + 1] = sd[i] + ds[i];
   const v = new Float64Array(n); for (let i = 0; i < n; i++) { const a = p[(i - 3 + n) % n], b = p[i], c = p[(i + 3) % n], ax = b[0] - a[0], az = b[2] - a[2], bx = c[0] - b[0], bz = c[2] - b[2], ac = Math.abs(Math.atan2(ax * bz - az * bx, ax * bx + az * bz)), r = ac < .02 ? 1e4 : (Math.hypot(ax, az) + Math.hypot(bx, bz)) / 2 / ac; v[i] = clamp(Math.sqrt(1.5 * r), 2.4, VMAX); }
   const dur = new Map(); for (const [d, i] of h.d) { dur.set(i, d); v[i] = 0; }
-  for (let t = 0; t < 2; t++) { for (let i = 0; i < n; i++) { const j = (i + 1) % n; v[j] = Math.min(v[j], Math.sqrt(v[i] * v[i] + 2 * IVME * ds[i])); } for (let i = n - 1; i >= 0; i--) { const j = (i + 1) % n; v[i] = Math.min(v[i], Math.sqrt(v[j] * v[j] + 2 * IVME * ds[i])); } }
-  const ta = new Float64Array(n + 1), td = new Float64Array(n + 1); let T = 0; for (let i = 0; i <= n; i++) { ta[i] = T; if (i < n) { T += dur.has(i) ? BEKLE : 0; td[i] = T; T += 2 * ds[i] / Math.max(.3, v[i] + v[(i + 1) % n]); } } td[n] = T;
-  return { p, n, ds, sd, v, dur, ta, td, P: ta[n], L: sd[n], say: clamp(Math.round(ta[n] / ARA), 1, 8), sira: h.d.map(([d, i]) => ({ d, i, t: ta[i] })).sort((a, b) => a.t - b.t) };
+  // ışıklar: sefer süresi ve otobüslerin arası ışık turunun katı olduğundan her otobüs aynı ışıkta aynı renge gelir
+  const hizla = v0 => { const v = v0.slice(); for (let t = 0; t < 2; t++) { for (let i = 0; i < n; i++) { const j = (i + 1) % n; v[j] = Math.min(v[j], Math.sqrt(v[i] * v[i] + 2 * IVME * ds[i])); } for (let i = n - 1; i >= 0; i--) { const j = (i + 1) % n; v[i] = Math.min(v[i], Math.sqrt(v[j] * v[j] + 2 * IVME * ds[i])); } } return v; };
+  const L = (kav?.durak(p, 7.6, 2, true) || []).map(q => { let i = Math.floor(q.i); i = (i % n + n) % n; if (dur.has(i)) i = (i + 1) % n; return { i, j: q.j, gr: q.gr }; }).filter(q => q.i > 0 && !dur.has(q.i)), LI = new Map(L.map(q => [q.i, q]));
+  // t = 0: baştaki duraktan (p[0]) kalkış; artan süre o durakta beklenir
+  const hesap = bekle => { const isik = new Map(), ta = new Float64Array(n + 1), td = new Float64Array(n + 1); for (; ;) { const v1 = v.slice(); for (const i of isik.keys()) v1[i] = 0; const vv = hizla(v1); let T = 0, ek = 0; for (let i = 0; i < n; i++) { ta[i] = T; const q = LI.get(i); if (q && !isik.has(i) && kav.isik(q.j, q.gr, T)) { isik.set(i, 0); ek = 1; break; } if (i && dur.has(i)) T += bekle; else if (isik.has(i)) { const w = kav.yesile(q.j, q.gr, T); isik.set(i, w); if (w) T += w + .3; } td[i] = T; T += 2 * ds[i] / Math.max(.3, vv[i] + vv[(i + 1) % n]); } if (!ek) return { ta, td, v: vv, isik, T }; } };
+  let en = null; for (let b = BEKLE; b < BEKLE + 6; b += .5) { const q = hesap(b); let H = CEVRIM * 2; while ((q.T + BEKLE) / H > 8) H += CEVRIM; q.say = Math.ceil((q.T + BEKLE) / H); q.P = q.say * H; q.ilk = q.P - q.T; if (!en || q.ilk < en.ilk) en = q; }
+  const { ta, td, isik, P, ilk, say } = en; for (let i = 0; i < n; i++) { if (i) ta[i] += ilk; td[i] += ilk; } ta[n] = td[n] = P;
+  return { p, n, ds, sd, v: en.v, dur, isik, ta, td, P, L: sd[n], say, faz: ilk, sira: h.d.map(([d, i]) => ({ d, i, t: ta[i] })).sort((a, b) => a.t - b.t) };
 }
 const bul = (a, x, n) => { let l = 0, r = n; while (l < r - 1) { const m = l + r >> 1; if (a[m] <= x) l = m; else r = m; } return l; };
 const nokta = (h, d) => { d = (d % h.L + h.L) % h.L; const i = bul(h.sd, d, h.n), f = (d - h.sd[i]) / h.ds[i], a = h.p[i], b = h.p[(i + 1) % h.n]; return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f]; };
 export function durum(h, k, now) { // k. otobüsün o andaki yeri
-  const t = ((now + k * h.P / h.say) % h.P + h.P) % h.P, i = bul(h.ta, t, h.n); let d = h.sd[i], v = 0, durak = -1, kal = 0, kapi = 0;
-  if (t < h.td[i]) { durak = h.dur.get(i); kal = h.td[i] - t; const g = BEKLE - kal; kapi = clamp(Math.min(g - .3, kal - .5) / .8, 0, 1); }
+  const t = ((now + h.faz + k * h.P / h.say) % h.P + h.P) % h.P, i = bul(h.ta, t, h.n); let d = h.sd[i], v = 0, durak = -1, kal = 0, kapi = 0, isik = 0; for (let q = 0; q < 15 && !isik; q++) if (h.isik.get((i + q) % h.n)) isik = 1; // ışıkta bekliyor ya da ışığa yaklaşıyor
+  if (t < h.td[i]) { if (h.isik.has(i)) isik = 1; else { durak = h.dur.get(i); kal = h.td[i] - t; const g = t - h.ta[i]; kapi = clamp(Math.min(g - .3, kal - .5) / .8, 0, 1); } }
   else { const u = t - h.td[i], v0 = h.v[i], v1 = h.v[(i + 1) % h.n], T = h.ta[i + 1] - h.td[i], a = (v1 - v0) / T; v = v0 + a * u; d += Math.min(h.ds[i], (v0 * u + a * u * u / 2) * (h.ds[i] / Math.max(1e-6, (v0 + v1) / 2 * T))); }
   const A = nokta(h, d + BOY), B = nokta(h, d - BOY), dx = A[0] - B[0], dz = A[2] - B[2], l = Math.hypot(dx, dz) || 1;
   const s = h.sira.find(s => s.t > t + .01) || h.sira[0], eta = s.t > t + .01 ? s.t - t : s.t + h.P - t;
-  return { x: (A[0] + B[0]) / 2, y: (A[1] + B[1]) / 2, z: (A[2] + B[2]) / 2, ux: dx / l, uz: dz / l, yaw: Math.atan2(-dx, -dz), egim: Math.atan2(A[1] - B[1], l), v, durak, kal, kapi, son: s.d, eta, d };
+  return { x: (A[0] + B[0]) / 2, y: (A[1] + B[1]) / 2, z: (A[2] + B[2]) / 2, ux: dx / l, uz: dz / l, yaw: Math.atan2(-dx, -dz), egim: Math.atan2(A[1] - B[1], l), v, durak, kal, kapi, son: s.d, eta, d, isik };
 }
-export function makeOtobus({ meta, grup, me, now, toast, A, TOUCH, textTex, others, open, mode, hits, cap, LS }) {
-  const H = (meta.otobus || []).map(h => ({ ...tarife(h), ad: h.ad, renk: h.renk })), D = meta.duraklar || [], B = []; H.forEach((h, l) => { for (let k = 0; k < h.say; k++) B.push({ l, k, h, no: B.length, m: null, s: null, kp: 0 }); });
-  const ui = document.querySelector('#otb'), yazi = ui.firstElementChild, dug = ui.lastElementChild; let ist = false, uiT = 0, sonSen = 0, kapida = null; dug.onclick = () => dugme(); dug.onpointerdown = e => e.stopPropagation();
+export function makeOtobus({ araba, kav, meta, grup, me, now, toast, A, TOUCH, textTex, others, open, mode, hits, cap, LS }) {
+  const H = (meta.otobus || []).map(h => ({ ...tarife(h, kav), ad: h.ad, renk: h.renk })), D = meta.duraklar || [], B = []; H.forEach((h, l) => { for (let k = 0; k < h.say; k++) B.push({ l, k, h, no: B.length, m: null, s: null, kp: 0 }); });
+  const ui = document.querySelector('#otb'), yazi = ui.firstElementChild, dug = ui.lastElementChild; let ist = false, uiT = 0, sonSen = 0, kapida = null; dug.onclick = () => dugme() || araba.dugme(); dug.onpointerdown = e => e.stopPropagation();
   // ---- görünüş ----
   const lam = new THREE.MeshLambertMaterial({ vertexColors: true }), cam = new THREE.MeshLambertMaterial({ color: '#9fc4d2', transparent: true, opacity: .26, depthWrite: false, side: THREE.DoubleSide }), isik = new THREE.MeshBasicMaterial({ vertexColors: true }), ORT = {}, K = '#1c2026';
   function parca(l) { // hat başına bir kez kurulan ortak geometri
@@ -56,12 +61,14 @@ export function makeOtobus({ meta, grup, me, now, toast, A, TOUCH, textTex, othe
   function surus(dt) { const b = me.bus, s = b.s = durum(b.h, b.k, now()); me.p.set(...koltukYeri(s, me.koltuk)); me.yaw += Math.atan2(Math.sin(s.yaw - b.y0), Math.cos(s.yaw - b.y0)); b.y0 = s.yaw; me.sp = 0; me.ground = true; me.v.set(0, 0, 0); A.engine(s.v * .8); if (dt && ist && s.durak >= 0 && s.kapi > .9) indir(); }
   // ---- konum bayrağında otobüs ve koltuk: diğerleri oyuncuyu otobüsün içinde görür ----
   const kod = () => 1 + me.koltuk + me.bus.no * 16 << 9, coz = f => { const n = (f >> 9) - 1; return [n >> 4, n & 15]; }, yer = f => { const [n, k] = coz(f), b = B[n]; if (!b || !KOLTUK[k]) return null; const s = durum(b.h, b.k, now()); return [...koltukYeri(s, k), s.yaw]; };
-  const kala = i => { const l = []; for (const b of B) { const j = b.h.sira.find(q => q.d === i); if (!j) continue; const t = ((now() + b.k * b.h.P / b.h.say) % b.h.P + b.h.P) % b.h.P; l.push([(j.t - t + b.h.P) % b.h.P, b.h.ad]); } return l.sort((a, b) => a[0] - b[0]); };
+  const kala = i => { const l = []; for (const b of B) { const j = b.h.sira.find(q => q.d === i); if (!j) continue; const t = ((now() + b.h.faz + b.k * b.h.P / b.h.say) % b.h.P + b.h.P) % b.h.P; l.push([(j.t - t + b.h.P) % b.h.P, b.h.ad]); } return l.sort((a, b) => a[0] - b[0]); };
   const sure = t => t < 60 ? `${Math.max(1, Math.round(t))} sn` : `${Math.floor(t / 60)} dk ${Math.round(t % 60)} sn`, yaz = (e, s) => { if (e.textContent !== s) e.textContent = s; };
   function arayuz() {
     let s = '', d = ''; if (mode() === 'play' && !open()) { const b = me.bus; if (b) { const q = b.s; s = q.durak >= 0 ? `Hat ${b.h.ad} · ${D[q.durak].s} · kalkışa ${sure(q.kal)}` : `Hat ${b.h.ad} · Sıradaki durak ${D[q.son].s} · ${sure(q.eta)}`; d = q.durak >= 0 && q.kapi > .3 ? 'İn' : ist ? 'İnecek var' : 'İneceğim'; }
       else if (kapida = uygun()) { s = `Hat ${kapida.h.ad} · ${D[kapida.s.durak].s} · kalkışa ${sure(kapida.s.kal)}`; d = 'Otobüse bin'; }
-      else if (!me.car && !me.ride) { const i = D.findIndex(q => Math.abs(q.in[0] - me.p.x) < 9 && Math.abs(q.in[2] - me.p.z) < 9 && Math.abs(q.in[1] - me.p.y) < 4 && Math.hypot(q.in[0] - me.p.x, q.in[2] - me.p.z) < 9); if (i >= 0) { const l = kala(i); if (l.length) s = `${D[i].s} durağı · ${l.slice(0, 2).map(q => `Hat ${q[1]}: ${sure(q[0])}`).join(', ')}`; } } }
+      else if (araba.icinde()) { if (TOUCH) d = 'İn'; }
+      else if (araba.yakin()) d = 'Arabaya bin';
+      if (!s && !d && !me.car && !me.ride) { const i = D.findIndex(q => Math.abs(q.in[0] - me.p.x) < 9 && Math.abs(q.in[2] - me.p.z) < 9 && Math.abs(q.in[1] - me.p.y) < 4 && Math.hypot(q.in[0] - me.p.x, q.in[2] - me.p.z) < 9); if (i >= 0) { const l = kala(i); if (l.length) s = `${D[i].s} durağı · ${l.slice(0, 2).map(q => `Hat ${q[1]}: ${sure(q[0])}`).join(', ')}`; } } }
     yaz(yazi, s); yazi.hidden = !s; if (d) yaz(dug, TOUCH ? d : d + ' (R)'); dug.hidden = !d; ui.classList.toggle('bin', d === 'Otobüse bin');
   }
   function tick(dt, c, gece) {
@@ -70,9 +77,9 @@ export function makeOtobus({ meta, grup, me, now, toast, A, TOUCH, textTex, othe
     uiT += dt; if (uiT > .15) { uiT = 0; arayuz(); }
   }
   // arabalar: önündeki duran/yavaş otobüsü soldan geç -> sola kayma (m)
-  const solla = (a, ux, uz) => { let k = 0; for (const b of B) { const s = b.s; if (!s || s.ux * ux + s.uz * uz < .6) continue; const [i, g] = yerel(s, a[0], a[2]); if (Math.abs(i) > 16 || Math.abs(g) > 3.6 || Math.abs(a[1] - s.y) > 4) continue; k = Math.max(k, Math.min(1, (16 - Math.abs(i)) / 8) * Math.max(0, 3.1 + g)); } return Math.min(k, 3.6); };
+  const solla = (a, ux, uz) => { let k = 0; for (const b of B) { const s = b.s; if (!s || s.ux * ux + s.uz * uz < .6) continue; const [i, g] = yerel(s, a[0], a[2]); if (Math.abs(i) > 16 || Math.abs(g) > 3.6 || Math.abs(a[1] - s.y) > 4) continue; if (s.isik) { if (i > -5) k = Math.min(k, -Math.min(1, (16 - Math.abs(i)) / 6) * 2.3); continue; } /* ışıkta: arkadaki sırada bekler, öndeki sağa çekilir */ k = Math.max(k, Math.min(1, (16 - Math.abs(i)) / 8) * Math.max(0, 3.1 + g)); } return Math.min(k, 3.6); };
   // yürüyen oyuncuya çarpmasın: hareket eden otobüs kenara iter
-  const it = l => { for (const b of B) { const s = b.s; if (s && s.v > .5 && b.u < 80) l.push([s.x, s.y, s.z, 5, s.ux, s.uz, s.v]); } };
+  const it = l => { for (const b of B) { const s = b.s; if (s && (s.v > .5 || s.isik) && b.u < 80) l.push([s.x, s.y, s.z, 5, s.ux, s.uz, s.v]); } };
   const yerAd = [];
   function big(g, k, tx, v) {
     g.lineJoin = 'round'; H.forEach((h, l) => { g.strokeStyle = h.renk; g.globalAlpha = .75; g.lineWidth = 3.2 * k; g.beginPath(); h.p.forEach((p, i) => { const o = (l - H.length / 2) * .9 * k; i ? g.lineTo(p[0] + o, p[2] + o) : g.moveTo(p[0] + o, p[2] + o); }); g.closePath(); g.stroke(); }); g.globalAlpha = 1; yerAd.length = 0; const bos = (x, z, w) => { if (yerAd.some(q => Math.abs(q[0] - x) < w * k && Math.abs(q[1] - z) < 17 * k)) return false; yerAd.push([x, z]); return true; };
